@@ -54,7 +54,6 @@
   .bar { position: absolute; left: calc(var(--safe-l) + var(--u) * 4); right: calc(var(--safe-r) + var(--u) * 4); top: calc(var(--safe-t) + var(--u) * 4); display: flex; justify-content: space-between; align-items: center; }
   .icon { width: calc(var(--u) * 12); height: calc(var(--u) * 12); padding: calc(var(--u) * 2.7); border-radius: 34%; color: #fff; background: rgba(11, 58, 120, .62); box-shadow: inset 0 0 0 calc(var(--u) * .5) rgba(255, 255, 255, .5); transition: transform .1s; }
   .icon:active, .round:active { transform: scale(.88); }
-  .icon.off .on-only, .icon:not(.off) .off-only { display: none; }
   .wallet { display: inline-flex; align-items: center; gap: calc(var(--u) * 1.4); height: calc(var(--u) * 10); padding: 0 calc(var(--u) * 3.4) 0 calc(var(--u) * 2); border-radius: 99px; font-size: calc(var(--u) * 5.6); line-height: 1; font-variant-numeric: tabular-nums; background: rgba(11, 58, 120, .62); box-shadow: inset 0 0 0 calc(var(--u) * .5) rgba(255, 255, 255, .5); }
   .wallet.pop { animation: pop .22s ease-out; }
   .big { display: inline-flex; align-items: center; justify-content: center; gap: .32em; min-height: calc(var(--u) * 14); padding: calc(var(--u) * 2) calc(var(--u) * 8); border-radius: calc(var(--u) * 5); font-size: calc(var(--u) * 6.2); line-height: 1.05; color: var(--ink);
@@ -100,6 +99,7 @@
   /* A small portal in four colours: dark edge, arms, middle, ring */
   .swirl { background: radial-gradient(circle, #fff 0 10%, var(--p2) 24%, transparent 60%), conic-gradient(var(--p0), var(--p1) 14%, var(--p0) 25%, var(--p1) 39%, var(--p0) 50%, var(--p1) 64%, var(--p0) 75%, var(--p1) 89%, var(--p0)); }
   @keyframes turn { to { transform: rotate(-1turn); } }
+  #wayNo:empty { display: none; }
   #wayNo { top: calc(var(--safe-t) + var(--u) * 41 + 35%); height: calc(var(--u) * 10); line-height: calc(var(--u) * 10); border-radius: 50%; font-size: calc(var(--u) * 5.4); letter-spacing: -.04em; color: var(--ink); background: #fff; box-shadow: 0 0 0 calc(var(--u) * .7) var(--ink); }      /* the number of the level, where the bar starts */
   #way:not(.done) .tick, #way.done .shut, #way.portal .shut, #way:not(.portal) .swirl, #way.done .swirl, #way.done #lane b { display: none; }
   #way.done #lane i { background: linear-gradient(90deg, #6bea97, #23b565); }
@@ -108,6 +108,7 @@
 
   #shouts { position: absolute; left: 0; right: 0; top: 27%; display: grid; justify-items: center; gap: calc(var(--u) * 1); }
   .shout { font-size: calc(var(--u) * 9); line-height: 1.05; color: var(--sun); -webkit-text-stroke-width: calc(var(--u) * 1.8); animation: shout 1.3s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .shout.place { max-width: calc(var(--u) * 70); color: #fff; text-wrap: balance; animation-duration: 2s; }
   .shout b { display: inline-block; margin-left: .35em; font-size: .72em; color: #fff; }
   @keyframes shout { 0% { transform: scale(.3) rotate(-5deg); opacity: 0; } 16%, 72% { transform: none; opacity: 1; } 100% { transform: translateY(-60%); opacity: 0; } }
 
@@ -136,6 +137,7 @@
   #levelName { font-size: calc(var(--u) * 8.4); line-height: 1.1; }
   #levelStars { display: flex; justify-content: center; gap: calc(var(--u) * 1); font-size: calc(var(--u) * 6); margin: calc(var(--u) * 1.4) 0 calc(var(--u) * 9); }
   @keyframes breathe { 50% { transform: scale(1.07); } }
+  .first #pick, .first #chapterNo, .first #levelName, .first #levelStars, .new #menu, .new .wallet { visibility: hidden; }      /* before the first ride there are no levels yet, and before the very first run nothing to buy */
 
   /* Game over and pause */
   #over, #pause { display: flex; flex-direction: column; align-items: center; }
@@ -166,6 +168,7 @@
   .card { width: calc(var(--u) * 86); padding: calc(var(--u) * 6) calc(var(--u) * 5); border-radius: calc(var(--u) * 7); background: linear-gradient(#2f8bee, #1b5fc4); box-shadow: inset 0 calc(var(--u) * .8) 0 rgba(255, 255, 255, .4), 0 0 0 calc(var(--u) * 1) var(--ink), 0 calc(var(--u) * 2) 0 calc(var(--u) * 1) var(--ink); }
   .on > .card { animation: drop .4s cubic-bezier(.2, 1.5, .4, 1) both; }
   .card h3 { font-size: calc(var(--u) * 9); line-height: 1; margin-bottom: calc(var(--u) * 5); }
+  .icon.close { position: absolute; right: calc(var(--u) * 3.4); top: calc(var(--u) * 3.4); width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
   .card p { font-size: calc(var(--u) * 4.6); line-height: 1.3; -webkit-text-stroke-width: calc(var(--u) * 1); margin-bottom: calc(var(--u) * 4); }
   #goalNews { display: flex; align-items: center; justify-content: center; gap: .35em; color: var(--sun); } #goalNews:empty { display: none; }
   #goalList { display: grid; gap: calc(var(--u) * 2.6); margin-bottom: calc(var(--u) * 5); } #goalList .goal { font-size: calc(var(--u) * 4.5); padding: calc(var(--u) * 3.4) calc(var(--u) * 4); }
@@ -173,9 +176,19 @@
   #days div { padding: calc(var(--u) * 1.6) 0; border-radius: calc(var(--u) * 2.4); font-size: calc(var(--u) * 3.5); line-height: 1.15; background: rgba(6, 40, 92, .45); display: grid; justify-items: center; gap: calc(var(--u) * .8); }
   #days .coin { font-size: calc(var(--u) * 5); } #days .got { opacity: .5; } #days .today { background: #fff; color: var(--ink); transform: scale(1.1); }
 
+  /* Settings: two switches, and how strongly the rider answers to your finger */
+  #settings .card { position: relative; display: grid; gap: calc(var(--u) * 3); } #settings h3 { margin-bottom: calc(var(--u) * 2.4); }
+  .set { display: flex; align-items: center; gap: calc(var(--u) * 3); padding: calc(var(--u) * 3.4) calc(var(--u) * 4); border-radius: calc(var(--u) * 4); font-size: calc(var(--u) * 6.4); line-height: 1; text-align: left; background: #123f86; box-shadow: 0 0 0 calc(var(--u) * .6) var(--ink); }
+  .set svg { width: calc(var(--u) * 7.6); height: calc(var(--u) * 7.6); overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .switch i { position: relative; margin-left: auto; width: calc(var(--u) * 16); height: calc(var(--u) * 9); border-radius: 99px; background: #0a2a5c; box-shadow: inset 0 0 0 calc(var(--u) * .5) rgba(255, 255, 255, .3); transition: background .16s; }
+  .switch i::after { content: ''; position: absolute; left: calc(var(--u) * 1.2); top: calc(var(--u) * 1.2); width: calc(var(--u) * 6.6); height: calc(var(--u) * 6.6); border-radius: 50%; background: #9db8de; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1), background .16s; }
+  .switch.on i { background: #2fc56c; } .switch.on i::after { background: #fff; transform: translateX(calc(var(--u) * 7)); }
+  #sense { flex-wrap: wrap; } #sense > b { flex: 1 0 calc(100% - var(--u) * 11); } #sense .icon { flex: none; width: calc(var(--u) * 12); height: calc(var(--u) * 12); }
+  #steps { flex: 1; display: flex; align-items: flex-end; gap: calc(var(--u) * 1.1); height: calc(var(--u) * 12); pointer-events: auto; touch-action: none; }
+  #steps i { flex: 1; border-radius: calc(var(--u) * 1.2); background: #0a2a5c; } #steps i.on { background: linear-gradient(#ffe765, #ffc21e); }
+
   /* Choose a level: the chapters under each other. One is open and shows its levels. */
   #choose .card { position: relative; display: flex; flex-direction: column; width: calc(var(--u) * 92); max-height: 100%; padding: calc(var(--u) * 5) calc(var(--u) * 4); }
-  #choose .close { position: absolute; right: calc(var(--u) * 3.4); top: calc(var(--u) * 3.4); width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
   #levelGrid { position: relative; flex: 0 1 auto; min-height: 0; display: grid; grid-auto-rows: max-content; gap: calc(var(--u) * 3.2); overflow: hidden; padding: calc(var(--u) * 1.6); margin: calc(var(--u) * -1.6); }
   .chapter { padding: calc(var(--u) * 2.4); border-radius: calc(var(--u) * 5); background: linear-gradient(rgba(11, 58, 120, .1), rgba(11, 58, 120, .55)), var(--view) center / cover; box-shadow: inset 0 0 0 calc(var(--u) * .6) rgba(255, 255, 255, .55), 0 0 0 calc(var(--u) * .7) var(--ink); }
   .chapter header { display: flex; align-items: center; justify-content: space-between; min-height: calc(var(--u) * 12.6); padding: 0 calc(var(--u) * 1.6); text-align: left; }
@@ -193,6 +206,9 @@
   .tile.gate .swirl { position: absolute; inset: 0; border-radius: 50%; } .tile.gate.locked .swirl { filter: brightness(.6); } .tile.gate b, .tile.gate span, .tile.gate .lock { position: relative; } .tile.gate .lock { fill: #fff; stroke: #fff; }
   .tile.gate b { font-size: calc(var(--u) * 6.4); -webkit-text-stroke: calc(var(--u) * 1.4) var(--ink); paint-order: stroke fill; } .tile.gate .star { fill: rgba(255, 255, 255, .75); } .tile.gate .star.on { fill: var(--sun); }
   .tile.gate.now { box-shadow: 0 0 0 calc(var(--u) * .7) var(--p3), 0 0 0 calc(var(--u) * 1.2) var(--ink), 0 0 0 calc(var(--u) * 2.1) var(--sun); }
+  .news .close, .news .sum { display: none; } #choose.news h3 { font-size: calc(var(--u) * 8.2); text-wrap: balance; }      /* after the first ride: the locks spring open */
+  .sprung { animation: sprung .45s cubic-bezier(.2, 1.7, .4, 1); } .sprung .lock { animation: lockoff .45s ease-in forwards; }
+  @keyframes sprung { 0% { transform: scale(.93); filter: brightness(2.4); } } @keyframes lockoff { 30% { transform: rotate(-14deg) scale(1.25); opacity: 1; } 100% { transform: translateY(-60%) rotate(28deg) scale(1.1); opacity: 0; } }
   .lock { width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); fill: #a9c6ee; stroke: #a9c6ee; stroke-width: 2.6; } .tile .lock { width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
 
   /* Shop: the rider on top, things to pick from below */
@@ -239,7 +255,7 @@
 
   <div id="start" class="layer on">
     <div class="bar">
-      <button class="icon sound" tabindex="-1" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="on-only"><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.4a8 8 0 0 1 0 11.2"/></g><g class="off-only"><path d="m16 9.5 5 5m0-5-5 5"/></g></svg></button>
+      <button class="icon gear" tabindex="-1" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4M4.8 4.8l2.8 2.8M16.4 16.4l2.8 2.8M4.8 19.2l2.8-2.8M16.4 7.6l2.8-2.8" stroke-width="4" stroke-linecap="butt"/><circle cx="12" cy="12" r="5.6" stroke-width="4"/></svg></button>
       <button id="pick" class="wallet outlined" tabindex="-1" aria-label="Choose level"><b id="levelNo">Level 1</b><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
       <div class="wallet outlined"><i class="coin"></i><b class="walletVal">0</b></div>
     </div>
@@ -285,7 +301,7 @@
   </div>
 
   <div id="pause" class="layer">
-    <div class="bar"><button class="icon sound" tabindex="-1" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="on-only"><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.4a8 8 0 0 1 0 11.2"/></g><g class="off-only"><path d="m16 9.5 5 5m0-5-5 5"/></g></svg></button><button id="resume" class="icon" tabindex="-1" aria-label="Continue"><svg viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/></svg></button></div>
+    <div class="bar"><button class="icon gear" tabindex="-1" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4M4.8 4.8l2.8 2.8M16.4 16.4l2.8 2.8M4.8 19.2l2.8-2.8M16.4 7.6l2.8-2.8" stroke-width="4" stroke-linecap="butt"/><circle cx="12" cy="12" r="5.6" stroke-width="4"/></svg></button><button id="resume" class="icon" tabindex="-1" aria-label="Continue"><svg viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/></svg></button></div>
     <h2 class="outlined">Paused</h2>
     <div class="cta outlined">Tap to continue</div>
     <div class="row"><button id="again" class="big blue small" tabindex="-1">Restart</button><button id="quit" class="big blue small" tabindex="-1">Home</button></div>
@@ -311,11 +327,20 @@
 
   <div id="choose" class="layer modal"><div class="card">
     <button class="icon close" tabindex="-1" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke-width="3.6"/></svg></button>
-    <h3 class="outlined">Choose level</h3><div id="levelGrid"></div>
+    <h3 class="outlined" id="chooseTitle">Choose level</h3><div id="levelGrid"></div>
   </div></div>
 
   <div id="gift" class="layer modal"><div class="card">
     <h3 class="outlined">Daily gift</h3><div id="days"></div><button id="giftBtn" class="big" tabindex="-1"></button>
+  </div></div>
+
+  <div id="settings" class="layer modal"><div class="card">
+    <button class="icon close" tabindex="-1" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke-width="3.6"/></svg></button>
+    <h3 class="outlined">Settings</h3>
+    <button class="set switch" data-of="music" role="switch" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M9 18V5.5l11-2V16"/><path d="M9 18a2.7 2.7 0 1 1-5.4 0A2.7 2.7 0 0 1 9 18zM20 16a2.7 2.7 0 1 1-5.4 0A2.7 2.7 0 0 1 20 16z" fill="currentColor"/></svg><b>Music</b><i></i></button>
+    <button class="set switch" data-of="effects" role="switch" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.4a8 8 0 0 1 0 11.2"/></svg><b>Effects</b><i></i></button>
+    <div class="set" id="sense"><svg viewBox="0 0 24 24"><path d="M2.5 12h19M6.5 7.5 2 12l4.5 4.5M17.5 7.5 22 12l-4.5 4.5"/></svg><b>Sensitivity</b>
+      <button class="icon" data-by="-1" tabindex="-1" aria-label="Less"><svg viewBox="0 0 24 24"><path d="M5 12h14" stroke-width="4"/></svg></button><div id="steps"></div><button class="icon" data-by="1" tabindex="-1" aria-label="More"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" stroke-width="4"/></svg></button></div>
   </div></div>
 
 </div>
@@ -361,6 +386,9 @@ const CONFIG = {
     edgeWarn: 60,                 // wall angle where the tube starts to wobble
     doorHelp: 0.8,                // how far beside an open doorway you may be and still be drawn through it
     dare: 0.32,                   // seconds of pushing against the edge before it lets you jump off
+    /* Sensitivity, which the player sets on the settings screen: so many steps down and up. The middle is the game as it is set here.
+       With every step up the finger travels `finger` times less for full steer, and the sideways push is `push` times stronger. */
+    sense: { steps: 4, finger: 1.22, push: 1.07 },
   },
 
   /* Over the edge on purpose: a high jump with flips that comes down on the slide further on */
@@ -461,11 +489,20 @@ const CONFIG = {
 
   /* A place in THEMES is a chapter, and has a line in `levels` for each of its levels. They are numbered 1, 2, 3 and so on
      through all chapters. Every level is a little longer, faster and fuller than the one before. A new chapter starts
-     easier than the last one ended. After the last chapter the places come again, harder. */
+     easier than the last one ended. After the last chapter the places come again, harder. Somebody who opens a late chapter
+     early gets it easier: a chapter only counts as far as you have finished levels. */
   level: {
     length: 850,                                           // metres to the finish in level 1 (0 = no finish, the ride never ends)...
     longer: { level: 35, chapter: 60 }, longest: 1600,     // ...what every level and every chapter adds, and where that stops
     harder: { level: 150, chapter: 350 }, hardest: 3200,   // a level starts as fast and as full as if you had ridden this many metres more, up to this many
+  },
+
+  /* The first ride of a new player goes once through all places, from portal to portal, without a stop. A crash does not end it.
+     After it the chapters are open. What a place shows on the way through is the line `tour` in its `ride`, see THEMES. */
+  tour: {
+    on: true,                                              // false = a new player starts with level 1
+    harder: 150,                                           // every place is as fast and as full as if you had ridden this many metres more than in the one before
+    opensAll: true,                                        // true = every chapter is open after it, at its first level. false = only the first one, and each portal opens the next
   },
 
   splash: { run: 20, up: 15.5, radius: 10 },               // behind the finish line: metres to the last ramp, speed straight up off it, size of the pool you land in
@@ -507,6 +544,9 @@ const CONFIG = {
      Add a line and the chapter gets one more level. The last line is the level
      with the portal. posts = how often bends have posts in them. fan =
      obstacles inside closed tubes.
+   - ride.tour = the pieces that the first ride of a new player shows here, one
+     after the other: what is special about this place. A new place joins the
+     first ride by itself.
      Pieces (planner, section 7):
        plain      turn esses cruise boost drop waves ridge tube dark
        jumps      ramp leap islands sidestep bounce lean jets
@@ -555,6 +595,7 @@ const THEMES = [
     island:  { rim: ['#4b93cc', '#3f86c0'], base: '#8a6a50' }, portal: ['#123f24', '#43a04a', '#ffeeb4', '#ff6a3a'],
     ride: {                        // like the video: side tracks, ramps and things that roll off the shelves
       posts: 0.6,
+      tour: 'turn ramp rollers',
       levels: [
         'turn boost turn ramp : ramp*3 boost*2 drop*2 cruise',
         'turn lean turn boost : lean*4 ramp*2 boost drop cruise',
@@ -597,6 +638,7 @@ const THEMES = [
     hazard:  { style: 'inflatable', colors: ['#ff2448', '#ffffff'], post: 'dancer', ball: 'beachball', stack: 'cubes', wheel: 'tubes', swing: ['lantern', 8.6] },
     ride: {                        // closed tubes, fountains and fast bends
       posts: 0.7, fan: true,
+      tour: 'jets tube',
       levels: [
         'turn tube turn boost : tube*4 ramp*2 boost*2 rollers waves',
         'turn jets turn rollers : jets*4 rollers*2 tube boost ramp',
@@ -651,6 +693,7 @@ const THEMES = [
     hazard:  { style: 'inflatable', colors: ['#ff8a2a', '#fff2e0'], post: 'totem', ball: 'barrel', stack: 'barrels', wheel: 'tubes', swing: ['lantern', 8.6] },
     ride: {                        // out over the water: island hopping, swell and swinging lanterns
       posts: 0.7,
+      tour: 'waves islands',
       levels: [
         'waves turn rollers turn : waves*4 rollers*2 ramp*2 boost cruise',
         'turn swings turn waves : swings*4 waves*2 rollers*2 ramp boost',
@@ -703,6 +746,7 @@ const THEMES = [
     hazard:  { style: 'inflatable', colors: ['#ff2f62', '#ffffff'], post: 'toadstool', ball: 'eyeball', stack: 'blocks', wheel: 'petals', swing: ['lantern', 8.6] },
     ride: {                        // nothing stays where it should: bouncers, slides that jump aside, turning flowers
       posts: 0.7,
+      tour: 'bounce sidestep',
       levels: [
         'turn bounce turn boost : bounce*4 rollers*2 ramp*2 drop boost',
         'turn sidestep turn bounce : sidestep*4 bounce*2 rollers*2 ramp boost',
@@ -756,6 +800,7 @@ const THEMES = [
     hazard:  { style: 'inflatable', colors: ['#ff2f45', '#ffffff'], post: 'scarecrow', ball: 'hayroll', stack: 'bales', wheel: 'sails', swing: ['basket', 8.6] },
     ride: {                        // wide open: big drops and jumps, hay everywhere, windmills to slip through
       posts: 0.5,
+      tour: 'drop ramp wheels',
       levels: [
         'drop turn ramp turn : drop*3 ramp*3 rollers*2 boost waves',
         'turn rollers turn ramp : rollers*4 ramp*2 drop*2 boost waves',
@@ -809,6 +854,7 @@ const THEMES = [
     hazard:  { style: 'timber', colors: ['#d8281e', '#fff3d0'], post: 'cooler', ball: 'barrel', stack: 'cabinets', wheel: 'blades', swing: ['lamp', 10.4] },
     ride: {                        // find the open door, squeeze past the furniture, and do not mind the lights
       posts: 0.6, fan: true,
+      tour: 'doors dark',
       levels: [
         'turn doors turn esses : doors*4 esses*2 boost*2 leap',
         'turn dark turn doors : dark*4 doors*2 boost leap',
@@ -1617,17 +1663,19 @@ const START_S = 84;                                   // the run starts here; th
 /* The level you are in. Every place is a chapter. Its last level ends at a portal to the next place, the others at a finish line. */
 const levels = {
   now: 1, ride: null,
+  done: 0,                                            // how many different levels you have finished: game.load() asks `progress`
+  leg: 0,                                             // Level 0 is the first ride, through all places (CONFIG.tour). leg = which of them it is in
   /* where level n belongs: its chapter (1, 2, 3...), its place (number in THEMES), its step in the chapter (1 = first) and whether that is the last */
-  at(n) { for (let chapter = 1; ; chapter++) { const place = (chapter - 1) % THEMES.length, count = THEMES[place].ride.levels.length; if (n <= count) return { chapter, place, step: n, count, last: n === count }; n -= count; } },
+  at(n) { if (!n) return { chapter: this.leg + 1, place: this.leg, step: 0, count: 0, last: this.leg < THEMES.length - 1 }; for (let chapter = 1; ; chapter++) { const place = (chapter - 1) % THEMES.length, count = THEMES[place].ride.levels.length; if (n <= count) return { chapter, place, step: n, count, last: n === count }; n -= count; } },
   first(chapter) { let n = 1; for (let c = 0; c < chapter - 1; c++) n += THEMES[c % THEMES.length].ride.levels.length; return n; },      // its first level
-  more(n, by) { const { chapter, step } = this.at(n); return (chapter - 1) * by.chapter + (step - 1) * by.level; },
-  head(n) { return Math.min(this.more(n, CONFIG.level.harder), CONFIG.level.hardest); },
-  length(n) { const L = CONFIG.level; return L.length ? Math.min(L.length + this.more(n, L.longer), Math.max(L.length, L.longest)) : Infinity; },
+  more(n, by) { const { chapter, step } = this.at(n); return Math.min(chapter - 1, this.done / THEMES[0].ride.levels.length) * by.chapter + (step - 1) * by.level; },
+  head(n) { return n ? Math.min(this.more(n, CONFIG.level.harder), CONFIG.level.hardest) : this.leg * CONFIG.tour.harder; },
+  length(n) { const L = CONFIG.level; return L.length && n ? Math.min(L.length + this.more(n, L.longer), Math.max(L.length, L.longest)) : Infinity; },
   get metres() { return this.length(this.now); },
   get last() { return this.at(this.now).last; },      // ends at a portal
   beyond(n) { return THEMES[this.at(n).chapter % THEMES.length]; },      // the place behind the portal of its chapter
   set(n) {
-    const { place, step } = this.at(n), { levels: list, ...ride } = THEMES[place].ride, [open, mix] = list[step - 1].split(':').map(s => s.trim().split(/\s+/)); this.now = n;
+    const { place, step } = this.at(n), { levels: list, tour, ...ride } = THEMES[place].ride, [open, mix = []] = (n ? list[step - 1] : tour || list[0]).split(':').map(s => s.trim().split(/\s+/)); this.now = n;
     this.ride = { ...ride, open, mix: Object.fromEntries(mix.map(s => s.split('*')).map(([piece, often]) => [piece, +often || 1])), head: this.head(n) };
   },
   /* by number, or part of the name of a place */
@@ -1757,6 +1805,7 @@ const planner = {
     this.add(START_S + 40, 0, 0);
     this.coinLine(START_S + 24, 6, 0);
     this.script = [...ride().open];                                                  // how the ride starts
+    if (!levels.now) while (!this.over) this.next();                                  // the first ride shows just what the place has in its line, and then comes the portal
   },
   ensure(s) { while (this.end < s + 60) this.next(); },
   get dist() { return this.end - START_S; },
@@ -1808,7 +1857,7 @@ const planner = {
   next() {
     if (this.over) return void this.add(60, 0, 0);         // behind the end only the world goes on
     const D = this.dist, d = difficultyAt(D), mix = ride().mix;
-    let kind = this.script.shift();
+    let kind = this.script.shift() || (levels.now ? '' : 'runout');
     if (!kind) {
       if (this.turnNext) kind = 'turn';
       else {
@@ -1854,7 +1903,7 @@ const planner = {
   },
   /* The end of the level. A portal stands right on the slide. Behind a finish line a ramp throws you into a pool. */
   runout() {
-    const s = this.end, exit = this.exit = Math.max(this.exit, Math.ceil(s) + 30); this.over = true;
+    const s = this.end, exit = this.exit = levels.now ? Math.max(this.exit, Math.ceil(s) + 30) : Math.ceil(s) + 50; this.over = true;
     this.coinLine(s + 4, Math.floor((exit - s - 8) / CONFIG.spawn.coinGap), 0);
     if (levels.last) { this.tail = exit + 9; this.shut = exit + 10; return void this.add(exit + 30 - s, 0, 0); }
     const { run, up, radius } = CONFIG.splash, R = CONFIG.ramp, s1 = exit + run, time = airTime(R.height, up), land = s1 + Math.min(speedAt(this.dist), CONFIG.jump.speedMax) * time, mid = land + radius * .4;
@@ -3048,6 +3097,7 @@ const backrooms = (() => {
       chair: pool(mergeParts(chairParts(xf())), propMat, 70), pile: pool(mergeParts(pile), propMat, 14), closed: pool(mergeParts(closed), propMat, 50), tv: pool(mergeParts(tv), propMat, 16), exit: pool(mergeParts(sign), propMat, 3),
       view: pool(new THREE.PlaneGeometry(5.4, 4.6), new THREE.MeshBasicMaterial({ map: view, color: new THREE.Color(1.15, 1.15, 1.15), fog: false }), 26), frame: pool(mergeParts(frame), propMat, 26),
     };
+    for (const m of [kit.floorMat, kit.roofMat, kit.pitMat]) { const sample = new THREE.Mesh(plain, m); sample.visible = false; world.add(sample); }      // never seen. It is for finish.warm(), which comes before the first room is built
   }
 
   /* A wall between two spots beside the slide, from y0 to y1. It follows the slope of the floor. */
@@ -3120,11 +3170,13 @@ const WORLDS = { greenhouse, waterpark, fields, backrooms };
 /* Textures and geometry of a place are made the first time it is opened. */
 const built = new Set();
 function buildPlace(i) {
-  if (built.has(i)) return false; built.add(i);
+  if (built.has(i)) return; built.add(i);
   WORLDS[THEMES[i].world].init(THEMES[i], i);
-  buildHazards(i);
-  return true;
+  buildHazards(i); for (const kind of ['tunnel', 'gobo']) renderer.initTexture(art(kind, THEMES[i].art[kind]));
+  finish.cold = true;
 }
+/* Only the world of place i is there to see. */
+const showWorld = i => { for (const w of Object.values(WORLDS)) w.show?.(w === WORLDS[THEMES[i].world]); };
 
 /* ═══════════════════════════════════════════════════════════════════════════
    10. OBSTACLES, COINS, BOOST PADS AND RAMPS
@@ -3322,7 +3374,7 @@ const NEEDS_OF = { slalom: ['pillar'], ridge: ['pillar'], lean: ['pillar'], jets
 const hazardKits = [];
 function buildHazards(i) {
   const { hazard: H, ride, world: place } = THEMES[i], kit = hazardKits[i] = {}, cols = H.colors, pool = (parts, n, mat = hazardMats.solid) => new InstancePool(mergeParts(parts), mat, n, world);
-  const pieces = ride.levels.join(' ').match(/[a-z]+/g);
+  const pieces = [...ride.levels, ride.tour].join(' ').match(/[a-z]+/g);
   for (const kind of new Set(['pillar', ...pieces.flatMap(k => k === 'tube' && !ride.fan ? [] : NEEDS_OF[k] || [])])) {
     const h = HAZARDS[kind];
     if (h) {
@@ -4144,6 +4196,9 @@ function makeRider() {
    ═══════════════════════════════════════════════════════════════════════════ */
 const input = {
   target: 0, value: 0, keys: new Set(), id: null, anchor: 0, at: 0, mute: '',
+  /* The player sets how sensitive the steering is, see CONFIG.steer.sense. reach = how far the finger goes for full steer, push = how strongly the rider answers. */
+  get reach() { return view.w * CONFIG.steer.dragRange / CONFIG.steer.sense.finger ** profile.sense; },
+  get push() { return CONFIG.steer.sense.push ** profile.sense; },
   /* Let go of the steering without lifting the finger: where the finger is now becomes the middle. A key that is held down counts again once it is released. */
   rest() { this.anchor = this.at; this.target = this.value = 0; this.mute = this.keys.has('right') ? 'right' : this.keys.has('left') ? 'left' : ''; },
 };
@@ -4161,7 +4216,7 @@ const player = {
     this.mesh.face();
   },
   savePrev() { const p = this.prev; p.s = this.s; p.x = this.x; p.y = this.y; p.roll = this.roll; this.wpPrev.copy(this.wp); },
-  launch() { this.mode = 'ride'; this.v = CONFIG.speed.launch; },
+  launch(v = CONFIG.speed.launch) { this.mode = 'ride'; this.v = v; },
   /* Back on the slide after a crash or a fall, at the next good place. For a moment obstacles burst. */
   revive() {
     let s = Math.max(START_S, this.s) + 2; while (s < track.last - 60 && s < planner.exit - 4 && [0, 5, 10, 15, 20].some(d => track.inGap(s + d))) s += 2;
@@ -4203,7 +4258,7 @@ const player = {
     // ...and pushing on for a moment is a dare: now the edge lets you go
     this.dare = clamp(this.dare + (outward && Math.abs(steer) > .7 && far > 46 ? dt / C.dare : -dt * 4), 0, 1);
     fade = tube ? 1 : Math.max(fade, smooth(this.dare));
-    let a = steer * C.accel * fade - C.gravity * (tube ? .4 : 1) * Math.sin(a0 - f.lean) + push * lerp(C.edgeThrow, 1, Math.cos(a0));
+    let a = steer * input.push * C.accel * fade - C.gravity * (tube ? .4 : 1) * Math.sin(a0 - f.lean) + push * lerp(C.edgeThrow, 1, Math.cos(a0));
     const flatness = clamp(1 - c / BEND.pipe, 0, 1), past = Math.abs(this.q) - BRIM * .84;
     if (past > 0 && c > 0 && !tube) a -= side * past * 70 * flatness * (1 - this.dare);      // a wide lane has no wall to hold you, so its edge does
     for (const o of hazards) if (o.type === 'door' && o.s > this.s && o.s < this.s + 9) {      // a doorway draws you in if you come close enough
@@ -4250,7 +4305,7 @@ const player = {
       this.y = CONFIG.player.ride + this.h; this.roll = damp(this.roll, 0, 8, dt); return;
     }
     const C = CONFIG.steer, o = this.island;
-    this.u = (this.u + (input.value * C.accel - (this.x - o.x) * (o.r === CONFIG.jump.side.radius ? CONFIG.jump.side.pull : CONFIG.jump.islandPull)) * dt) * Math.exp(-C.drag * dt);
+    this.u = (this.u + (input.value * input.push * C.accel - (this.x - o.x) * (o.r === CONFIG.jump.side.radius ? CONFIG.jump.side.pull : CONFIG.jump.islandPull)) * dt) * Math.exp(-C.drag * dt);
     this.x += this.u * dt; this.q = 0; this.roll = damp(this.roll, 0, 8, dt);
     let lift = 0;
     for (const r of ramps) {
@@ -4304,7 +4359,7 @@ const player = {
   stepSoar(dt, fl) {
     const E = CONFIG.edge, hw = fl.island ? fl.island.r * .6 : halfWidth(Math.min(fl.land, track.last - 2)), left = Math.max(.2, fl.T - this.airTime), p = clamp(this.airTime / fl.T, 0, 1);
     const away = clamp(input.value * Math.sign(this.x - fl.x), 0, 1), goal = clamp(this.x, fl.x - hw * .5, fl.x + hw * .5);      // no steering = you come down on the slide. Steer away and you do not.
-    let a = input.value * CONFIG.air.steerAccel * 1.15 - this.f.k * this.v * this.v * E.drift;
+    let a = input.value * input.push * CONFIG.air.steerAccel * 1.15 - this.f.k * this.v * this.v * E.drift;
     a += clamp((goal - this.x - this.vx * left * .5) * 4 / (left * left), -E.assist, E.assist) * (1 - .88 * away) * smooth(p * 2.6);
     const over = Math.abs(this.x) - trenchEdge(this.s, Math.sign(this.x)) - fl.room; if (over > 0) a -= Math.sign(this.x) * (over * 80 + Math.max(0, this.vx * Math.sign(this.x)) * 8);
     const flip = -TAU * fl.flips * smooth(p * 1.12); if (Math.floor(-flip / TAU + .4) > Math.floor(-this.flip / TAU + .4)) sound.flip();
@@ -4324,7 +4379,7 @@ const player = {
     this.airTime += dt;
     this.vy -= (fl?.g || A.gravity) * dt; this.yw += this.vy * dt;
     this.x -= g.drift - this.f.drift;                      // the slide may step aside below you
-    let a = input.value * A.steerAccel;
+    let a = input.value * input.push * A.steerAccel;
     if (fl?.free) a = this.stepSoar(dt, fl);
     else if (fl?.hop) { const over = Math.abs(this.x) - halfWidth(this.s) * .6; if (over > 0) a -= Math.sign(this.x) * over * 50; }
     else if (fl) {
@@ -4813,10 +4868,13 @@ const finish = (() => {
       blit(last, null); renderer.autoClear = true;
     },
     /* Before a new place opens: compile everything, then draw every single thing once, onto one pixel. The first time
-       something is drawn makes a phone stop for a moment. Better now, behind the white screen, than in the middle of a ride. */
-    async warm() {
+       something is drawn makes a phone stop for a moment. Better now, behind the white screen, than in the middle of a ride.
+       cold = something new was made since. still() = false stops it half way, so that it stays cold. */
+    cold: true,
+    async warm(still = () => true) {
+      if (!this.cold) return;
       for (const m of [down, up]) blit(m, steps[3]); blit(last, null);
-      renderer.setRenderTarget(film); const done = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await done;
+      renderer.setRenderTarget(film); const done = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await done; if (!still()) return; this.cold = false;
       const was = []; scene.traverse(o => {
         const { visible, frustumCulled, count } = o, range = o.geometry?.drawRange, n = range?.count; was.push(() => { o.visible = visible; o.frustumCulled = frustumCulled; if (o.isInstancedMesh) o.count = count; if (range) range.count = n; });
         o.visible = true; o.frustumCulled = false; if (o.isInstancedMesh) o.count ||= 1; if (n === 0) range.count = 3;
@@ -4870,7 +4928,8 @@ const fx = {
     }
   },
   boost() { sound.whoosh(); rig.bump(.22); finish.ring(player.pos, .9); this.burst(16, player.pos, player.v * .8, 5, 6, [GOLD, WHITE], .26, .55); ui.flash('#ffe98a', .28); },
-  launch() { sound.launch(); finish.burst(player.pos, .7); this.burst(18, player.pos, player.v * .7, 5, 6, [WHITE, AQUA], .3, .6); player.squashV = -5; },
+  launch() { finish.burst(player.pos, .7); this.enter(); },
+  enter() { sound.launch(); this.burst(18, player.pos, player.v * .7, 5, 6, [WHITE, AQUA], .3, .6); player.squashV = -5; },      // through a portal at full speed: the star of a start would stay behind
   land(power, small) {
     sound.splash(power); rig.bump(CONFIG.camera.landShake * power + .12); player.squashV = 7 * power;
     if (!small) finish.ring(player.pos, .5 + .6 * power);
@@ -4994,18 +5053,19 @@ const SOFT_NOISE = (() => {
 const sound = {
   ctx: null, chain: 0, chainAt: 0,
   unlock() {                                              // call from a real tap; iOS needs one
+    if (this.silent) return;
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       try { this.build(new AC()); } catch { this.ctx = null; return; }
     }
     if (document.hidden || game.paused) return;            // the end of the tap on the pause button must not wake it up again
-    clearTimeout(this.stopping); this.master.gain.setTargetAtTime(this.off ? 0 : .8, this.ctx.currentTime, .05);
+    clearTimeout(this.stopping); this.master.gain.setTargetAtTime(.8, this.ctx.currentTime, .05);
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
   },
   build(ctx) {
     this.ctx = ctx;
-    this.master = ctx.createGain(); this.master.gain.value = this.off ? 0 : .8;
+    this.master = this.gain(.8); this.musicG = this.gain(this.noMusic ? 0 : 1); this.effectG = this.gain(this.noEffects ? 0 : 1); this.musicG.connect(this.master); this.effectG.connect(this.master);      // each with its own switch
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5;
     this.master.connect(comp).connect(ctx.destination);
     const n = ctx.sampleRate * 2; this.noise = ctx.createBuffer(1, n, ctx.sampleRate);
@@ -5013,13 +5073,18 @@ const sound = {
     // The water: a soft, even stream. The ear hears a short loop of noise as a whoosh that comes again and again, so this one is long,
     // and it runs twice at different speeds, left and right. Nothing in it may swing: the old one swelled three times a second, and that got on your nerves.
     const stream = ctx.createBuffer(1, SOFT_NOISE.length, 48000); stream.getChannelData(0).set(SOFT_NOISE);
-    this.stream = this.filter('lowpass', 700, .3); this.streamG = this.gain(0); const deep = this.filter('highpass', 180, .5); deep.connect(this.stream).connect(this.streamG).connect(this.master);
+    this.stream = this.filter('lowpass', 700, .3); this.streamG = this.gain(0); const deep = this.filter('highpass', 180, .5); deep.connect(this.stream).connect(this.streamG).connect(this.effectG);
     for (const [rate, side] of [[1, -.6], [.77, .6]]) { const src = ctx.createBufferSource(), pan = ctx.createStereoPanner(); src.buffer = stream; src.loop = true; src.playbackRate.value = rate; pan.pan.value = side; src.connect(pan).connect(deep); src.start(0, 2 + side); }
     // old lamps humming (theme: hum)
-    this.humG = this.gain(0); const hf = this.filter('bandpass', 240, .7); hf.connect(this.humG).connect(this.master);
+    this.humG = this.gain(0); const hf = this.filter('bandpass', 240, .7); hf.connect(this.humG).connect(this.effectG);
     for (const [f, v] of [[120, .5], [240, .3], [361, .12]]) { const o = ctx.createOscillator(), g = this.gain(v); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g).connect(hf); o.start(); }
   },
-  mute(off) { this.off = off; if (this.ctx) this.master.gain.setTargetAtTime(off ? 0 : .8, this.ctx.currentTime, .02); },
+  /* The switches of the settings screen. The water belongs to the effects. With both off the clock stops as well: that saves the battery, and Safari shows no loudspeaker. */
+  mute(music, effects) {
+    const was = this.silent; this.noMusic = music; this.noEffects = effects; this.silent = music && effects;
+    if (this.ctx) for (const [g, off] of [[this.musicG, music], [this.effectG, effects]]) g.gain.setTargetAtTime(off ? 0 : 1, this.ctx.currentTime, .02);
+    if (this.silent) this.suspend(); else if (was) this.unlock();
+  },
   source(loop) { const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.loop = loop; return s; },
   filter(type, f, q) { const b = this.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; },
   gain(v) { const g = this.ctx.createGain(); g.gain.value = v; return g; },
@@ -5033,18 +5098,18 @@ const sound = {
     this.humG.gain.setTargetAtTime((THEMES[themes.index].hum || 0) * .06, t, .3);
   },
   hiss(type, f0, f1, q, vol, attack, len) {               // one filtered noise sweep. Half as loud as the tones: noise gets tiring quickly
-    if (!this.ready) return; vol *= .5;
+    if (!this.ready || this.noEffects) return; vol *= .5;
     const t = this.ctx.currentTime, s = this.source(true), f = this.filter(type, f0, q), g = this.gain(0);
     f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len);
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + len);
-    s.connect(f).connect(g).connect(this.master); s.start(t, Math.random()); s.stop(t + len + .02);
+    s.connect(f).connect(g).connect(this.effectG); s.start(t, Math.random()); s.stop(t + len + .02);
   },
   tone(type, f0, f1, vol, len, delay = 0) {
-    if (!this.ready) return;
+    if (!this.ready || this.noEffects) return;
     const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator(), g = this.gain(0);
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + len);
-    o.connect(g).connect(this.master); o.start(t); o.stop(t + len + .02);
+    o.connect(g).connect(this.effectG); o.start(t); o.stop(t + len + .02);
   },
   whoosh() { this.tone('triangle', 196, 784, .2, .3); this.tone('sine', 392, 1175, .08, .26, .05); this.hiss('bandpass', 600, 1800, .6, .3, .1, .42); },
   launch() { this.hiss('bandpass', 700, 2600, .9, .4, .05, .4); this.tone('sine', 300, 880, .2, .32); },
@@ -5078,11 +5143,11 @@ const sound = {
   },
 
   /* ── music ── every level has a loop, see `music` in THEMES ──
-     Every frame: change the loop when the place or the sound button has changed. Then hand the notes of the coming
+     Every frame: change the loop when the place or the switch on the settings screen has changed. Then hand the notes of the coming
      second to the audio clock, which plays each one on time however busy a frame gets. */
   play() {
     if (!this.ready) return;
-    const now = this.ctx.currentTime, M = this.off || !CONFIG.audio.music ? undefined : THEMES[themes.index].music; if (this.loop?.M !== M) this.tune(M);
+    const now = this.ctx.currentTime, M = this.noMusic || !CONFIG.audio.music ? undefined : THEMES[themes.index].music; if (this.loop?.M !== M) this.tune(M);
     const m = this.loop; if (!m || now < m.from) return; const vol = CONFIG.audio.music * M.vol * .3;      // .3: so that 1 in CONFIG is about as loud as the effects
     if (m.vol !== vol && now >= m.at) { m.vol = vol; m.out.gain.setTargetAtTime(vol, now, .5); }
     for (let n, k = 0; k < 8 && (n = m.notes[m.next]) && m.at + n.t < now + 1; k++) {      // no more than 8 in one frame
@@ -5102,7 +5167,7 @@ const sound = {
     const beat = 60 / M.bpm, out = this.gain(0), room = c.createConvolver(), echo = c.createDelay(2), dull = this.filter('lowpass', 2200, .5); let end = out, sway;
     room.buffer = this.hall(M.room); room.connect(out); echo.delayTime.value = beat * (M.echo || .75); echo.connect(dull).connect(this.gain(.38)).connect(echo); dull.connect(out);
     if (M.wobble) { const lfo = this.gain(M.wobble * .0024); end = c.createDelay(.1); end.delayTime.value = .02; sway = this.osc('sine', .4, at); sway.connect(lfo).connect(end.delayTime); out.connect(end); }      // an old tape that does not run quite even
-    end.connect(this.master);
+    end.connect(this.musicG);
     const lanes = M.parts.map(p => {
       const g = this.gain(p.vol), pan = c.createStereoPanner(); pan.pan.value = p.pan || 0; (p.cut ? g.connect(this.filter('lowpass', p.cut, .5)) : g).connect(pan); pan.connect(out);
       if (p.wet) pan.connect(this.gain(p.wet)).connect(room); if (p.echo) pan.connect(this.gain(p.echo)).connect(echo); return g;
@@ -5188,7 +5253,7 @@ const GOALS = [
   { id: 'coins',  count: 'coin',    run: true,  steps: [40, 80, 120, 160, 200],     text: n => `Collect ${n} coins in one run` },
   { id: 'metres', count: 'metre',   run: true,  steps: [400, 700, 900, 1100],       text: n => `Ride ${n} m in one run` },
   { id: 'smash',  count: 'smash',   run: false, steps: [1, 4, 10, 25, 50],          text: n => n > 1 ? `Smash ${n} obstacles` : 'Smash an obstacle after a jump' },
-  { id: 'levels', count: 'level',   run: false, steps: [2, 5, 11, 15, 21, 31, 41, 51, 61], text: n => `Reach level ${n}`, once: true },
+  { id: 'levels', count: 'level',   run: false, steps: [1, 4, 10, 14, 20, 30, 40, 50, 60], text: n => n > 1 ? `Finish ${n} different levels` : 'Finish your first level', once: true },
   { id: 'best',   count: 'perfect', run: false, steps: [1, 5, 12, 25, 50],          text: n => n > 1 ? `Make ${n} perfect landings` : 'Make a perfect landing' },
   { id: 'boost',  count: 'boost',   run: false, steps: [5, 20, 50, 100],            text: n => `Hit ${n} boost pads` },
   { id: 'finish', count: 'finish',  run: false, steps: [1, 3, 8, 15, 30],           text: n => n > 1 ? `Finish ${n} levels` : 'Finish a level' },
@@ -5203,15 +5268,20 @@ const STARS = [
   { bit: 4, text: `${CONFIG.rewards.starFlips} edge jumps` },
 ];
 
-/* top = the highest level that is open. stars: what you have of every level, by number. */
+/* music, effects, sense = what is set on the settings screen: two switches, and how many steps the steering is above or below the middle.
+   top = the first level you have not finished yet: it is open, and all before it. at = the level you were in last. toured = you have
+   been on the first ride, through all places. stars: what you have of every level, by number. See also progress.isOpen(). */
 const profile = (() => {
   const fresh = { v: 2, coins: 0, owned: Object.fromEntries(Object.keys(WARDROBE).map(k => [k, [FREE[k]]])), look: { ...FREE }, stars: {}, goals: { now: [], step: {}, next: 0, fresh: 0, paid: 0 },      // fresh, paid = finished since you last looked
-     gift: { last: '', day: 0 }, sound: true, seen: {}, top: 1, stats: { runs: 0, coins: 0, metre: 0, flip: 0, perfect: 0, smash: 0, loop: 0, finish: 0, boost: 0, buy: 0 } };
+     gift: { last: '', day: 0 }, music: true, effects: true, sense: 0, seen: {}, top: 1, at: 1, toured: false, stats: { runs: 0, coins: 0, metre: 0, flip: 0, perfect: 0, smash: 0, loop: 0, finish: 0, boost: 0, buy: 0 } };
   let old = {}; try { old = JSON.parse(store.read('blobsplash.profile')) || {}; } catch { /* unreadable: start afresh */ }
   const num = (v, or = 0) => Number.isFinite(v) && v >= 0 ? v : or, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, p = fresh;
-  p.coins = Math.floor(num(old.coins)); p.sound = old.sound !== false; p.seen = obj(old.seen);
+  p.coins = Math.floor(num(old.coins)); p.seen = obj(old.seen);
+  for (const k of ['music', 'effects']) p[k] = (old[k] ?? old.sound) !== false;      // there used to be one button for all sound
+  const most = CONFIG.steer.sense.steps; p.sense = clamp(Math.round(+old.sense) || 0, -most, most);
   for (const k in p.owned) { p.owned[k] = WARDROBE[k].map(x => x.id).filter(id => id === FREE[k] || obj(old.owned)[k]?.includes?.(id)); const id = obj(old.look)[k]; if (p.owned[k].includes(id)) p.look[k] = id; }
   if (old.v === fresh.v) { for (const [n, v] of Object.entries(obj(old.stars))) if (+n > 0) p.stars[n] = num(v) & 7; p.top = Math.max(1, Math.floor(num(old.top))); }      // saves from before the chapters start again at level 1, with all their coins and things
+  p.at = Math.max(1, Math.floor(num(old.at, p.top))); p.toured = !!old.toured || p.top > THEMES[0].ride.levels.length;      // who got past the first place before there was a first ride does not need it
   for (const k in p.stats) p.stats[k] = num(obj(old.stats)[k]);
   const g = obj(old.goals); p.goals.next = Math.floor(num(g.next)) % GOALS.length; p.goals.fresh = Math.floor(num(g.fresh)); p.goals.paid = Math.floor(num(g.paid)); for (const q of GOALS) p.goals.step[q.id] = Math.floor(num(obj(g.step)[q.id]));
   p.goals.now = (Array.isArray(g.now) ? g.now : []).filter(x => GOALS.some(q => q.id === x?.id)).map(x => ({ id: x.id, have: num(x.have), done: !!x.done })).slice(0, 3);
@@ -5222,6 +5292,12 @@ const profile = (() => {
 const progress = {
   run: {}, banked: 0, earned: 0, timer: 0,
   guest: 0, get top() { return Math.max(profile.top, this.guest); },      // guest = a level you came to with ?level= in the address: open for this visit only
+  finished(n) { return !!(this.stars(n) & 1); },
+  get done() { return Object.keys(profile.stars).filter(n => this.finished(n)).length; },
+  /* Level n is open if you have got that far, if you have finished the one before, or if it is the first one of a place and you have been there on your first ride. */
+  isOpen(n) { const { chapter, step } = levels.at(n); return n <= this.top || this.finished(n - 1) || CONFIG.tour.opensAll && profile.toured && step === 1 && chapter <= THEMES.length; },
+  /* where to go on in a chapter: its first level that is not finished yet */
+  upTo(chapter) { let n = levels.first(chapter); while (this.finished(n) && !levels.at(n).last) n++; return n; },
   save() { clearTimeout(this.timer); this.timer = 0; store.write('blobsplash.profile', JSON.stringify(profile)); },
   later() { this.timer ||= setTimeout(() => this.save(), 1500); },      // during a run: not on every coin
 
@@ -5242,10 +5318,10 @@ const progress = {
   /* Take finished goals away and fill up to three. */
   deal() {
     const G = profile.goals; for (const g of G.now) if (g.done) G.step[g.id] = (G.step[g.id] || 0) + 1;
-    for (const q of GOALS) if (q.id === 'levels') while (q.steps[G.step.levels] <= profile.top) G.step.levels++;
+    for (const q of GOALS) if (q.id === 'levels') while (q.steps[G.step.levels] <= this.done) G.step.levels++;
     G.now = G.now.filter(g => !g.done); let tries = 0;
     while (G.now.length < 3 && tries++ < GOALS.length * 2) { const q = GOALS[G.next]; G.next = (G.next + 1) % GOALS.length; if (!G.now.some(g => g.id === q.id) && (G.step[q.id] || 0) < q.steps.length + (q.once ? 0 : 3)) G.now.push({ id: q.id, have: 0, done: false }); }
-    for (const g of G.now) if (g.id === 'levels') g.have = profile.top;
+    for (const g of G.now) if (g.id === 'levels') g.have = this.done;
     this.later();
   },
   /* Something happened that goals may care about. */
@@ -5254,7 +5330,7 @@ const progress = {
     this.run[event] = (this.run[event] || 0) + n;
     for (const g of profile.goals.now) {
       const q = this.goal(g); if (g.done || q.count !== event) continue;
-      g.have = q.run ? Math.max(g.have, this.run[event]) : event === 'level' ? profile.top : g.have + n;
+      g.have = q.run ? Math.max(g.have, this.run[event]) : event === 'level' ? this.done : g.have + n;
       if (g.have >= q.want) { g.done = true; this.earned += q.prize; profile.goals.fresh++; profile.goals.paid += q.prize; this.pay(q.prize); }      // paid quietly: the ride is not the place for messages
     }
     this.later();
@@ -5265,12 +5341,13 @@ const progress = {
     this.deal(); this.run = {}; this.banked = 0; this.earned = 0; this.ended = false;
     for (const g of profile.goals.now) if (this.goal(g).run) g.have = 0;
   },
-  /* The run is over. Finishing a level opens the next one. Returns the stars won with it: bits, see STARS. */
+  /* The run is over. Finishing a level opens the next one. Returns the stars won with it: bits, see STARS. The first ride has none. */
   end(won) {
     if (!this.ended) profile.stats.runs++; this.ended = true; this.count('metre', Math.max(0, Math.floor(game.dist) - (this.run.metre || 0))); if (won) this.count('finish');
+    if (!levels.now) { this.bank(); return 0; }
     const n = levels.now, had = this.stars(n), R = CONFIG.rewards, got = (won ? 1 : 0) | (game.found >= R.starCoins ? 2 : 0) | ((this.run.flip || 0) >= R.starFlips ? 4 : 0), fresh = got & ~had;
-    if (won && n === profile.top) { profile.top++; this.count('level'); } else if (won && n > profile.top) this.guest = n + 1;
-    profile.stars[n] = had | got; for (const s of STARS) if (fresh & s.bit) { this.earned += R.star; this.pay(R.star); }
+    profile.stars[n] = had | got; if (won) { profile.at = n + 1; while (this.finished(profile.top)) profile.top++; if (fresh & 1) this.count('level'); }
+    for (const s of STARS) if (fresh & s.bit) { this.earned += R.star; this.pay(R.star); }
     this.bank(); return fresh;
   },
   stars(n) { return profile.stars[n] || 0; },
@@ -5303,9 +5380,9 @@ const ui = {
     e.textContent = v;
   },
   pop(id) { const e = typeof id === 'string' ? $(id) : id; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); },
-  shout(text, bonus = 0) {                                  // "Double flip! +4" over the rider
-    const e = document.createElement('div'); e.className = 'shout outlined'; e.textContent = text; if (bonus) { const b = document.createElement('b'); b.textContent = '+' + bonus; e.append(b); }
-    const box = $('shouts'); while (box.children.length > 1) box.firstChild.remove(); box.append(e); setTimeout(() => e.remove(), 1300);
+  shout(text, bonus = 0, kind = '') {                       // "Double flip! +4" over the rider
+    const e = document.createElement('div'); e.className = 'shout outlined ' + kind; e.textContent = text; if (bonus) { const b = document.createElement('b'); b.textContent = '+' + bonus; e.append(b); }
+    const box = $('shouts'); while (box.children.length > 1) box.firstChild.remove(); box.append(e); e.onanimationend = e.onanimationcancel = () => e.remove();
   },
   way(k) { k = Math.floor(clamp(k, 0, 1) * 400) / 400; if (this.last.way !== k) { this.last.way = k; $('way').style.setProperty('--k', k); $('way').classList.toggle('done', k === 1); } },      // the bar to the end, 0-1
   tip(text) { if (this.hint === text) return; this.hint = text; if (text) $('tip').textContent = text; $('tip').classList.toggle('on', !!text); },      // advice during the ride
@@ -5313,22 +5390,32 @@ const ui = {
   flash(color, a) { const e = $('flash'); e.style.background = color; e.getAnimations?.().forEach(x => x.cancel()); e.animate?.([{ opacity: a }, { opacity: 0 }], { duration: 260, easing: 'ease-out' }); },
 
   level(n) {
-    const { chapter, place, last } = levels.at(n), way = $('way'); this.text('levelNo', `Level ${n}`); this.text('chapterNo', `Chapter ${chapter}`); this.text('levelName', THEMES[place].name);
-    $('levelStars').innerHTML = this.stars(n); way.classList.toggle('portal', last); way.style.cssText = `--k:${this.last.way || 0};${this.swirl(n)}`;
+    const { chapter, place, last } = levels.at(n), way = $('way'); $('start').classList.toggle('first', !n); $('start').classList.toggle('new', !n && !profile.stats.runs);
+    this.text('hint', !profile.stats.runs ? 'Drag left and right to steer' : n ? '' : 'New: one ride through every place!'); this.text('levelNo', `Level ${n}`); this.text('chapterNo', `Chapter ${chapter}`); this.text('levelName', THEMES[place].name);
+    $('levelStars').innerHTML = this.stars(n); way.classList.toggle('portal', last && n > 0); way.style.cssText = `--k:${this.last.way || 0};${this.swirl(n)}`;
   },
   swirl: n => levels.beyond(n).portal.map((c, i) => `--p${i}:${c}`).join(';'),      // colours of the portal that ends its chapter
   stars: n => STARS.map(s => starIcon(progress.stars(n) & s.bit)).join(''),
-  /* The level screen: all chapters, the next ones still locked. The one that is `open` shows its levels.
+  /* The level screen: all chapters, some of them may be locked. The one that is `open` shows its levels.
      y = where it should stand on the screen; without it, in the middle. */
   levels(open = levels.at(levels.now).chapter, y = null) {
-    const box = $('levelGrid'), top = progress.top, far = levels.at(top).chapter, some = (n, fn) => Array.from({ length: n }, (_, k) => fn(k)).join('');
+    const box = $('levelGrid'), shut = n => !progress.isOpen(n), some = (n, fn) => Array.from({ length: n }, (_, k) => fn(k)).join(''); let all = THEMES.length; while (!shut(levels.first(all + 1))) all++;
     THEMES.forEach((t, i) => box.style.setProperty('--view' + i, `url("${studio.views[i] || studio.draft(t)}")`));
-    const tile = n => `<div data-n="${n}" class="tile${n > top ? ' locked' : ''}${n === levels.now ? ' now' : ''}${levels.at(n).last ? ` gate" style="${this.swirl(n)}"><i class="swirl"></i>` : '">'}<b>${n}</b>${n > top ? PADLOCK : `<span>${this.stars(n)}</span>`}</div>`;
-    box.innerHTML = some(Math.max(THEMES.length, far + 1), k => {
+    const tile = n => `<div data-n="${n}" class="tile${shut(n) ? ' locked' : ''}${n === levels.now ? ' now' : ''}${levels.at(n).last ? ` gate" style="${this.swirl(n)}"><i class="swirl"></i>` : '">'}<b>${n}</b>${shut(n) ? PADLOCK : `<span>${this.stars(n)}</span>`}</div>`;
+    box.innerHTML = some(all, k => {
       const c = k + 1, first = levels.first(c), { place, count } = levels.at(first); let sum = 0; for (let n = first; n < first + count; n++) for (const s of STARS) if (progress.stars(n) & s.bit) sum++;
-      return `<section data-c="${c}" class="chapter${c > far ? ' locked' : ''}" style="--view:var(--view${place})"><header><div><small class="outlined">Chapter ${c}</small><b class="outlined">${THEMES[place].name}</b></div>${c > far ? PADLOCK : sum ? `<span class="sum outlined">${sum}${starIcon(true)}</span>` : ''}</header>${c === open ? `<div class="tiles">${some(count, i => tile(first + i))}</div>` : ''}</section>`;
+      return `<section data-c="${c}" class="chapter${shut(first) ? ' locked' : ''}" style="--view:var(--view${place})"><header><div><small class="outlined">Chapter ${c}</small><b class="outlined">${THEMES[place].name}</b></div>${shut(first) ? PADLOCK : sum ? `<span class="sum outlined">${sum}${starIcon(true)}</span>` : ''}</header>${c === open ? `<div class="tiles">${some(count, i => tile(first + i))}</div>` : ''}</section>`;
     });
-    const e = box.children[open - 1], room = box.clientHeight - e.offsetHeight; this.chapter = open; box.scrollTop = e.offsetTop - (y === null ? room / 2 : Math.min(y, room));
+    this.chapter = open; if (!open) return void (box.scrollTop = 0);
+    const e = box.children[open - 1], room = box.clientHeight - e.offsetHeight; box.scrollTop = e.offsetTop - (y === null ? room / 2 : Math.min(y, room));
+  },
+  /* After the first ride: the locks of the chapters spring open, one after the other. Tap one, and you are on your way there. */
+  news: false,
+  unlock() {
+    this.levels(0); const cards = [...$('levelGrid').children].filter(e => !e.classList.contains('locked'));
+    this.news = true; $('choose').classList.add('news'); this.text('chooseTitle', cards.length > 1 ? 'Chapters unlocked!' : 'Chapter 1 unlocked!');
+    for (const e of cards) { e.classList.add('locked'); e.firstChild.insertAdjacentHTML('beforeend', PADLOCK); }
+    this.show('choose', true); cards.forEach((e, i) => setTimeout(() => { e.classList.replace('locked', 'sprung'); if (this.news) sound.star(i % 3); }, 650 + i * 230));
   },
   /* the coins you own. They count up, so you see that you got some. */
   wallet() {
@@ -5342,9 +5429,9 @@ const ui = {
   /* title screen: dots on what is new */
   menu() {
     $('openShop').classList.toggle('dot', profile.coins >= progress.cheapest); const g = progress.gift.ready; $('openGift').classList.toggle('dot', g); $('openGift').classList.toggle('done', !g);
-    $('openGoals').classList.toggle('dot', profile.goals.fresh > 0); this.text('hint', profile.stats.runs ? '' : 'Drag left and right to steer'); this.level(levels.now); this.wallet();
+    $('openGoals').classList.toggle('dot', profile.goals.fresh > 0); this.level(levels.now); this.wallet();
   },
-  open(name) {                                              // goals, gift or choose (the level screen)
+  open(name) {                                              // goals, gift, settings or choose (the level screen)
     if (name === 'choose') this.levels();
     if (name === 'goals') {
       const G = profile.goals; $('goalNews').innerHTML = G.fresh ? `${G.fresh} done! ${coinText('+' + G.paid)}` : ''; if (G.fresh) sound.goal(); G.fresh = G.paid = 0;
@@ -5354,10 +5441,23 @@ const ui = {
     if (name === 'gift') { const { ready, day, coins } = progress.gift, at = ready ? day : (day + 6) % 7; $('days').innerHTML = CONFIG.rewards.gift.map((n, i) => `<div class="${i < at || !ready && i === at ? 'got' : i === at ? 'today' : ''}">Day<br>${i + 1}<i class="coin"></i>${n}</div>`).join(''); $('giftBtn').innerHTML = ready ? `Take ${coinText(coins)}` : 'Back tomorrow'; $('giftBtn').classList.toggle('blue', !ready); }
     this.show(name, true); sound.tap();
   },
-  close() { for (const k of ['goals', 'gift', 'choose']) this.show(k, false); if (game.state === 'menu') this.menu(); },
-  get modal() { return this.shown.goals || this.shown.gift || this.shown.choose; },
+  close() {
+    if (this.news && game.state !== 'menu') return;        // after the first ride you have to pick a chapter
+    for (const k of ['goals', 'gift', 'choose', 'settings']) this.show(k, false);
+    if (this.news) { this.news = false; $('choose').classList.remove('news'); this.text('chooseTitle', 'Choose level'); }
+    if (game.state === 'menu' && game.ready) this.menu();
+  },
+  get modal() { return this.shown.goals || this.shown.gift || this.shown.choose || this.shown.settings; },
 
-  mute() { for (const e of document.querySelectorAll('.sound')) e.classList.toggle('off', !profile.sound); sound.mute(!profile.sound); },
+  /* what is set on the settings screen: show it and do it */
+  settings() {
+    for (const e of document.querySelectorAll('.switch')) { const on = profile[e.dataset.of]; e.classList.toggle('on', on); e.setAttribute('aria-checked', on); }
+    const { steps } = CONFIG.steer.sense, all = 2 * steps + 1; $('steps').innerHTML = Array.from({ length: all }, (_, i) => `<i class="${i <= profile.sense + steps ? 'on' : ''}" style="height:${30 + 70 * i / (all - 1)}%"></i>`).join('');
+    sound.mute(!profile.music, !profile.effects);
+  },
+  sense(n) {
+    const { steps } = CONFIG.steer.sense; n = clamp(n, -steps, steps); if (n === profile.sense) return; profile.sense = n; progress.save(); this.settings(); sound.tap();
+  },
 };
 
 /* Buttons act the moment they are touched, and the tap goes no further. */
@@ -5365,8 +5465,13 @@ const press = (what, fn) => { for (const e of typeof what === 'string' ? documen
 press('#home, #quit', () => game.leave()); press('#pick', () => { if (game.ready) ui.open('choose'); });
 press('#pauseBtn', () => { sound.tap(); game.pause(); }); press('#resume', () => game.resume()); press('#again', () => game.again()); press('#goOn', () => game.goOn());
 press('#openShop, #overShop', () => shop.enter()); press('#openGoals', () => ui.open('goals')); press('#openGift', () => ui.open('gift'));
-press('.sound', () => { profile.sound = !profile.sound; progress.save(); ui.mute(); sound.tap(); });
-press('#goals .close, #choose .close', () => { sound.tap(); ui.close(); }); press('.card', () => {}); press('.modal', () => ui.close());
+press('.gear', () => ui.open('settings')); press('.switch', e => { const k = e.dataset.of; profile[k] = !profile[k]; progress.save(); ui.settings(); sound.tap(); });
+press('#sense .icon', e => ui.sense(profile.sense + +e.dataset.by));
+{ // the row of steps works like a slider: touch one, or drag along it
+  const bar = $('steps'), to = e => { const b = bar.getBoundingClientRect(), { steps } = CONFIG.steer.sense; ui.sense(Math.floor((e.clientX - b.left) / b.width * (2 * steps + 1)) - steps); };
+  press(bar, () => {}); bar.addEventListener('pointerdown', e => { bar.setPointerCapture?.(e.pointerId); to(e); }); bar.addEventListener('pointermove', e => { if (e.buttons) to(e); });
+}
+press('.card .close', () => { sound.tap(); ui.close(); }); press('.card', () => {}); press('.modal', () => ui.close());
 press('#giftBtn', e => { const n = progress.open(); if (!n) return ui.close(); sound.buy(); fx.party(); e.innerHTML = 'Back tomorrow'; setTimeout(() => ui.close(), 500); });
 
 /* Scrolling by hand, because the page blocks the browser's own. onTap gets the child that was tapped, not dragged, and what exactly was touched in it. */
@@ -5383,8 +5488,9 @@ function scroller(el, onTap) {
 }
 scroller($('levelGrid'), (box, spot) => {
   const tile = spot.closest('.tile'), c = +box.dataset.c, e = tile || box;
-  if (e.classList.contains('locked')) { sound.nope(); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
-  else if (tile) { sound.pop(); ui.close(); game.browse(+tile.dataset.n); }
+  if (ui.news && progress.isOpen(levels.first(c))) { sound.pop(); game.browse(progress.upTo(c)); ui.close(); }
+  else if (e.classList.contains('locked')) { sound.nope(); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
+  else if (tile) { sound.pop(); game.browse(+tile.dataset.n); ui.close(); }
   else if (c !== ui.chapter) { sound.tap(); ui.levels(c, box.offsetTop - box.parentNode.scrollTop); }
 });
 
@@ -5393,7 +5499,10 @@ const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'ri
 addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) { if (ui.modal) ui.close(); else if (shop.on) shop.leave(); else if (game.paused) game.resume(); else game.pause(); } return; }
   if (shop.on || ui.modal) return;
-  if (KEYMAP[e.code] && game.state === 'menu') { e.preventDefault(); const n = levels.now + (KEYMAP[e.code] === 'left' ? -1 : 1); if (!e.repeat && n > 0 && n <= progress.top) game.browse(n); }      // on the title the arrow keys change the level
+  if (KEYMAP[e.code] && game.state === 'menu') {      // on the title the arrow keys change the level: to the next one that is open
+    e.preventDefault(); const d = KEYMAP[e.code] === 'left' ? -1 : 1, far = Math.max(progress.top, levels.first(THEMES.length + 1)); let n = levels.now; do n += d; while (n > 0 && n <= far && !progress.isOpen(n));
+    if (!e.repeat && levels.now && n > 0 && n <= far) game.browse(n);
+  }
   else if (KEYMAP[e.code]) { input.keys.add(KEYMAP[e.code]); setSteer(); e.preventDefault(); if (!e.repeat) { sound.unlock(); game.tap(true); } }
   else if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); sound.unlock(); game.tap(); }
 });
@@ -5406,7 +5515,7 @@ addEventListener('pointerdown', e => {
 });
 addEventListener('pointermove', e => {
   if (e.pointerId !== input.id) return;
-  const range = view.w * CONFIG.steer.dragRange; let dx = (input.at = e.clientX) - input.anchor;
+  const range = input.reach; let dx = (input.at = e.clientX) - input.anchor;
   if (Math.abs(dx) > range) { input.anchor = e.clientX - Math.sign(dx) * range; dx = Math.sign(dx) * range; }
   input.target = dx / range;
 });
@@ -5538,20 +5647,26 @@ const game = {
     if (!this.ready) return;
     this.ready = false; ui.light(true); ui.level(n);
     await new Promise(go => setTimeout(go, 170));
-    if (this.load(n)) await finish.warm();
+    this.load(n); await finish.warm();
     studio.view(); this.ready = true; ui.light(false);
   },
   load(n) {
-    const i = levels.at(n).place, isNew = buildPlace(i);
-    chunks.reset(); levels.set(n); themes.set(i); finale.ready(n); ui.level(n); this.next = 0;
-    for (const w of Object.values(WORLDS)) w.show?.(w === WORLDS[THEMES[i].world]);
+    const i = levels.at(n).place; buildPlace(i);
+    chunks.reset(); levels.done = progress.done; levels.set(n); themes.set(i); finale.ready(n); ui.level(n); this.next = 0; showWorld(i);
+    if (n && n !== progress.guest) { profile.at = n; progress.later(); }
     this.reset();
-    return isNew;
+  },
+  /* The first ride needs all places. They are made one by one while the title is on the screen. What is missing when the
+     ride starts is made behind the white light of its portal. */
+  async prepare() {
+    const still = () => this.ready && this.state === 'menu' && !levels.now;
+    for (let i = 0; i < THEMES.length; i++) if (!built.has(i) || finish.cold) { await new Promise(go => setTimeout(go, 300)); if (!still()) return; buildPlace(i); showWorld(themes.index); await finish.warm(still); }
   },
   browse(n = this.next || levels.now) {                     // to the title, maybe of another level
     if (!this.ready) return;
     this.state = 'menu'; ui.show('over', false); ui.show('way', false); ui.show('start', true); ui.menu();
-    if (n !== levels.now) this.open(n); else this.reset();
+    const away = n !== levels.now || !n && levels.leg > 0; levels.leg = 0; if (away) this.open(n); else this.reset();
+    if (!n) this.prepare();
   },
   /* back to the title, from the pause or the score screen */
   leave() {
@@ -5559,7 +5674,11 @@ const game = {
     if (this.paused) { this.paused = false; this.last = 0; ui.show('pause', false); ui.show('hud', false); sound.unlock(); }
     this.browse();
   },
-  again() { if (!this.ready) return; progress.bank(); this.paused = false; this.last = 0; ui.show('pause', false); sound.unlock(); this.reset(); rig.blend = .55; this.start(); },
+  async again() {
+    if (!this.ready) return; progress.bank(); this.paused = false; this.last = 0; this.state = 'menu'; ui.show('pause', false); sound.unlock();
+    if (levels.leg) { levels.leg = 0; await this.open(0); } else this.reset();      // the first ride starts again from the first place
+    rig.blend = .55; this.start();
+  },
   /* put the chosen things on. extra = something to try */
   dress(extra) { const look = { ...profile.look, ...extra }; player.mesh.dress(look); if (look.trail !== fx.trail.id) fx.wear(look.trail); },
   reset() {
@@ -5569,7 +5688,7 @@ const game = {
     planner.reset(); track.reset();
     chunks.update(START_S, true);
     player.reset(); rig.reset(); particles.clear(); ribbon.clear(); finish.clear();
-    Object.assign(this, { coins: 0, acc: 0, slow: 1, dist: 0, way: 0, fresh: true, revived: false }); ui.tip('');
+    Object.assign(this, { coins: 0, acc: 0, slow: 1, dist: 0, before: 0, way: 0, fresh: true, revived: false }); ui.tip('');      // before = metres in the places before this one, on the first ride
     input.value = 0;
     ui.text('distVal', 0); ui.text('coinVal', 0);
   },
@@ -5585,8 +5704,8 @@ const game = {
   },
   start() {
     this.state = 'play'; this.fresh = false; player.launch(); progress.begin();
-    ui.show('start', false); ui.show('over', false); ui.show('hud', true); ui.text('wayNo', levels.now); ui.way(0); ui.show('way', CONFIG.level.length > 0);
-    sound.whoosh();
+    ui.show('start', false); ui.show('over', false); ui.show('hud', true); ui.text('wayNo', levels.now || ''); ui.way(0); ui.show('way', CONFIG.level.length > 0 || !levels.now);
+    sound.whoosh(); if (!levels.now) ui.shout(THEMES[themes.index].name, 0, 'place');
   },
   collect(c) { this.earn(1); progress.count('coin'); sound.coin(); fx.coin(c); },
   earn(n) { this.coins += n; ui.text('coinVal', this.coins); ui.pop('coins'); },
@@ -5606,14 +5725,30 @@ const game = {
   /* The end of the level. Behind a finish line the ride goes on into the pool, and then comes the score.
      A portal takes you away at once: white light, and the next chapter is waiting behind the score. */
   async win() {
+    if (!levels.now && levels.last) return this.through();
     this.state = 'won'; this.how = 'won'; this.wonAt = this.time; ui.tip(''); ui.way(1);
-    if (!levels.last) return fx.cheer();
+    if (!levels.last) { fx.cheer(); if (!levels.now) { this.earn(CONFIG.rewards.portal); ui.shout('You made it!', CONFIG.rewards.portal); } return; }
     this.ready = false; ui.light(true); sound.door();
     await new Promise(go => setTimeout(go, 420));
     this.finish();
     this.ready = true; await this.open(levels.now + 1);
   },
+  /* A portal on the first ride: white light for a blink, and you are still riding, in the next place. */
+  async through() {
+    this.state = 'door'; this.ready = false; ui.tip(''); ui.light(true); sound.door();
+    await new Promise(go => setTimeout(go, 170));
+    const { coins, dist } = this, { v } = player; levels.leg++; this.load(0);
+    Object.assign(this, { coins, dist, before: dist, fresh: false }); ui.text('distVal', Math.floor(dist)); ui.text('coinVal', coins);
+    await finish.warm(); studio.view();
+    this.state = 'play'; this.ready = true; player.launch(v); rig.blend = 1; fx.enter(); ui.light(false); ui.shout(THEMES[themes.index].name, 0, 'place');
+    if (document.hidden) this.pause();
+  },
+  /* The first ride is over: now the chapters are open. */
+  unlock() {
+    this.state = 'over'; progress.end(true); profile.toured = true; progress.save(); ui.show('hud', false); ui.show('way', false); ui.unlock();
+  },
   finish() {
+    if (!levels.now) return this.unlock();
     this.state = 'over'; this.overAt = performance.now();
     const n = levels.now, d = Math.floor(this.dist), won = this.how === 'won', { chapter, last } = levels.at(n); this.found = this.coins; if (won) this.earn(last ? CONFIG.rewards.portal : CONFIG.rewards.finish);      // found = without the reward for the finish, for the stars
     const score = Math.floor(d * CONFIG.score.perMetre + this.coins * CONFIG.score.perCoin), record = score > best.of(n), fresh = progress.end(won), had = progress.stars(n);
@@ -5631,8 +5766,9 @@ const game = {
   /* carry on once where you crashed, for coins */
   goOn() {
     const price = CONFIG.rewards.goOn; if (!this.ready || this.state !== 'over' || this.how === 'won' || this.revived || profile.coins < price) return;
-    progress.pay(-price); this.revived = true; this.state = 'play'; this.slow = 1; player.revive(); ui.show('over', false); ui.show('hud', true); sound.whoosh();
+    progress.pay(-price); this.revived = true; ui.show('over', false); ui.show('hud', true); this.carryOn();
   },
+  carryOn() { this.state = 'play'; this.slow = 1; player.revive(); sound.whoosh(); },
   pause() { if (this.state === 'play' && !this.paused) { this.paused = true; ui.show('pause', true); } progress.bank(); sound.suspend(); },
   resume() { this.paused = false; this.last = 0; ui.show('pause', false); sound.unlock(); },
 
@@ -5653,11 +5789,12 @@ const game = {
     while (this.acc >= h) { this.step(h); this.acc -= h; }
 
     if (this.state === 'play') {
-      const all = planner.exit - START_S; this.dist = Math.min(player.dist, all); ui.text('distVal', Math.floor(this.dist)); ui.way(this.way = Math.max(this.way, this.dist / all));
+      const all = planner.exit - START_S, here = Math.min(player.dist, all), k = here / all; this.dist = this.before + here; ui.text('distVal', Math.floor(this.dist)); ui.way(this.way = Math.max(this.way, levels.now ? k : (levels.leg + k) / THEMES.length));
       if (this.dist - (progress.run.metre || 0) >= 10) progress.count('metre', Math.floor(this.dist) - (progress.run.metre || 0));
-      if (!profile.seen.flip) ui.tip(this.dist > 70 && this.dist < 400 && player.riding && !track.tube(player.s + 40) && !track.inGap(player.s + 30) ? 'Push over the edge for a flip!' : '');
+      if (!profile.seen.flip) ui.tip(player.dist > 70 && player.dist < (levels.leg ? 200 : 400) && (!levels.leg || track.plain(player.s)) && player.riding && !track.tube(player.s + 40) && !track.inGap(player.s + 30) ? 'Push over the edge for a flip!' : '');
       if (player.s >= planner.exit) this.win();
-    } else if (this.state === 'dying' && player.dead > 1.25 || this.state === 'won' && !levels.last && (player.pool > 1 || this.time - this.wonAt > 7)) this.finish();
+    } else if (this.state === 'dying' && !levels.now) { if (player.dead > .7) { ui.flash('#ffffff', .9); this.carryOn(); } }      // the first ride goes on after a crash
+    else if (this.state === 'dying' && player.dead > 1.25 || this.state === 'won' && !levels.last && (player.pool > 1 || this.time - this.wonAt > 7)) this.finish();
 
     chunks.update(player.s, this.state === 'menu' || player.dist < 30);
     WORLDS[THEMES[themes.index].world].update?.(player.s);
@@ -5722,15 +5859,16 @@ if (DEBUG) {
   const el = document.createElement('div'); el.id = 'fps'; stage.appendChild(el);
   let n = 0, t0 = performance.now();
   debugTick = now => { n++; if (now - t0 > 500) { el.textContent = `${Math.round(n * 1000 / (now - t0))} fps  ${finish.calls} draws  ${Math.round(finish.tris / 1000)}k tris\n${player.v.toFixed(1)} m/s  across ${player.q.toFixed(1)}  ${player.mode}`; n = 0; t0 = now; } };
-  window.SLIDE = { CONFIG, THEMES, game, player, track, planner, themes, levels, studio, rig, input, chunks, hazards, coins, pads, ramps, jets, islands, target, finale, sound, renderer, scene, camera, view, hazardKits, coinPool, propPools, WORLDS, finish, U, store, best, profile, progress, shop, ui, studio, world, wardrobe, WARDROBE, makeRider, fx, particles, GOALS, STARS, toQ, BRIM, RAD, BEND, across, under, hits, smooth };
+  window.SLIDE = { built, CONFIG, THEMES, game, player, track, planner, themes, levels, studio, rig, input, chunks, hazards, coins, pads, ramps, jets, islands, target, finale, sound, renderer, scene, camera, view, hazardKits, coinPool, propPools, WORLDS, finish, U, store, best, profile, progress, shop, ui, studio, world, wardrobe, WARDROBE, makeRider, fx, particles, GOALS, STARS, toQ, BRIM, RAD, BEND, across, under, hits, smooth };
 }
 
 chunks.init();
 resize();
-game.dress(); ui.mute(); progress.deal();
-progress.guest = Math.min(levels.find(params.get('level')), 999); game.load(progress.guest || profile.top);
+game.dress(); ui.settings(); progress.deal();
+progress.guest = Math.min(levels.find(params.get('level')), 999);
+game.load(progress.guest || (params.has('tour') || CONFIG.tour.on && !profile.toured ? 0 : progress.isOpen(profile.at) ? profile.at : profile.top));      // ?tour = the first ride once more
 await finish.warm();
-studio.view(); game.ready = true; ui.menu();
+studio.view(); game.ready = true; ui.menu(); if (!levels.now) game.prepare();
 ui.text('startCta', 'Tap to play');
 requestAnimationFrame(now => { loop(now); stage.classList.add('ready'); });
 </script>
