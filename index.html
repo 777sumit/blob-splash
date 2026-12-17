@@ -84,6 +84,10 @@
     background: radial-gradient(circle at 50% 50%, #ffe06a 0 42%, #f2a100 44% 52%, #ffc91f 54%);
     border: .1em solid var(--ink);
   }
+  /* What every coin counts just now: only there while you have tricks in a row. It gets warmer with every step */
+  #coins { position: relative; }
+  #combo { position: absolute; left: 100%; margin-left: calc(var(--u) * 2.2); font-size: 1.1em; color: #fff; opacity: 0; transition: opacity .2s; }
+  #combo.on { opacity: 1; } #combo[data-n="3"] { color: #ffe14d; } #combo[data-n="4"] { color: #ffb02e; } #combo[data-n="5"] { color: #ff8ab8; }
   .pop { animation: pop .22s ease-out; }
   @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.28); } 100% { transform: scale(1); } }
 
@@ -107,9 +111,9 @@
   @keyframes done { 0% { transform: scale(.2) rotate(-60deg); } 60% { transform: scale(1.35); } 100% { transform: none; } }
 
   #shouts { position: absolute; left: 0; right: 0; top: 27%; display: grid; justify-items: center; gap: calc(var(--u) * 1); }
-  .shout { font-size: calc(var(--u) * 9); line-height: 1.05; color: var(--sun); -webkit-text-stroke-width: calc(var(--u) * 1.8); animation: shout 1.3s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .shout { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: .25em; max-width: calc(var(--u) * 72); text-align: center; font-size: calc(var(--u) * 9); line-height: 1.05; color: var(--sun); -webkit-text-stroke-width: calc(var(--u) * 1.8); animation: shout 1.3s cubic-bezier(.2, 1.5, .4, 1) both; }
   .shout.place { max-width: calc(var(--u) * 70); color: #fff; text-wrap: balance; animation-duration: 2s; }
-  .shout b { display: inline-block; margin-left: .35em; font-size: .72em; color: #fff; }
+  .shout b { font-size: .72em; color: #fff; }      /* goes below when the line gets too long: the bar on the right stays free */
   @keyframes shout { 0% { transform: scale(.3) rotate(-5deg); opacity: 0; } 16%, 72% { transform: none; opacity: 1; } 100% { transform: translateY(-60%); opacity: 0; } }
 
   /* Start */
@@ -247,7 +251,7 @@
 
   <div id="hud" class="layer">
     <div id="dist" class="outlined"><b id="distVal">0</b><small>m</small></div>
-    <div><div id="coins" class="outlined"><i class="coin"></i><b id="coinVal">0</b></div></div>
+    <div><div id="coins" class="outlined"><i class="coin"></i><b id="coinVal">0</b><b id="combo"></b></div></div>
     <button id="pauseBtn" class="icon" tabindex="-1" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4.4"/></svg></button>
     <div id="shouts"></div>
     <div id="tip" class="outlined"></div>
@@ -398,10 +402,25 @@ const CONFIG = {
     flips: 1.25,                  // flips per second in the air
     push: 4.5,                    // sideways kick away from the slide
     drift: 0.3,                   // share of the turn push that still carries you outward in the air
-    assist: 30,                   // strongest pull back over the slide when you do not steer (0 = you are on your own)
+    assist: 0,                    // 0 = you have to steer back to the slide yourself. Up to 30 = you are pulled back over it
     coins: 8,                     // coins that show the way through the air
     perfect: 1.25,                // metres from the middle of the target that still count as a perfect landing
     safe: 0.8,                    // seconds after landing in which obstacles burst instead of stopping you
+  },
+
+  rush: {                         // things that roll towards you
+    speed: 0.42,                  // how fast they come, next to how fast you go (0 = they stand still)
+    far: 42,                      // they start this many metres behind the spot where you meet
+    every: 1.2,                   // time between two of them, next to other obstacles (higher = easier)
+  },
+
+  combo: {                        // close calls, and tricks in a row
+    near: 0.7,                    // metres. Who passes an obstacle nearer than this has had a close call: it counts as a trick,
+    coins: 3,                     // and this many coins fall out of the obstacle
+    slow: 0.45,                   // how slow time gets for a blink (1 = no slow motion),
+    rest: 1.5,                    // and how many seconds it takes until that can happen again
+    steps: [1, 3, 6, 10],         // after so many tricks in a row every coin counts 2, 3, 4 and 5 times. A crash ends the row
+    grow: 0.13,                   // coins look this much bigger with every step
   },
 
   air: {
@@ -409,8 +428,9 @@ const CONFIG = {
     launch: 13,                   // upward speed off a ramp (higher = more airtime)
     steerAccel: 26,               // air control
     drag: 2.2,
-    assist: 3.2,                  // gentle pull toward the landing spot (0 = none)
-    sideLimit: 2.5,               // soft sideways limit so jumps land back on the slide
+    assist: 0,                    // jumps off a ramp: pull toward the landing spot (0 = none),
+    hold: 0,                      // and how hard you are kept within sideLimit of it (0 = steer too far and you miss the slide, 60 = you cannot)
+    sideLimit: 2.5,
   },
 
   jump: {                         // gaps in the slide and the floating islands between them
@@ -550,7 +570,8 @@ const CONFIG = {
      Pieces (planner, section 7):
        plain      turn esses cruise boost drop waves ridge tube dark
        jumps      ramp leap islands sidestep bounce lean jets
-       obstacles  slalom beams rollers stacks doors swings wheels
+       obstacles  slalom beams rollers stacks doors swings wheels rush
+     rush = things that come rolling towards you.
    - music is the loop of the level, played by section 15. bpm = beats per minute,
      beats = beats in a bar (4 if left out), chords = one for every bar. swing
      makes the short notes lazy, room = seconds of reverb, echo = after how many
@@ -568,8 +589,9 @@ const CONFIG = {
                o x X soft, normal, loud (the whole chord)   ? only now and then
    - hazard says what the obstacles look like here (section 10): style and
      colors for bars, then the ball, the stack, the wheel and the swing (what
-     hangs on the rope, and how high up the rope is tied). post = what stands in
-     bends and slaloms instead of a striped bar.
+     hangs on the rope, and how high up the rope is tied). rush = what rolls
+     towards you (ROLLS). post = what stands in bends and slaloms instead of a
+     striped bar.
    - A new chapter = one object here, plus a new WORLDS entry if it needs its
      own kind of place. Add ?level=backrooms to the address to open it, or
      ?level=12 for a level by its number.
@@ -591,7 +613,7 @@ const THEMES = [
     slide: { a: '#4b93cc', b: '#5aa0d6', rim: '#8fc3e8', outer: '#7d5f48', support: '#a9825f', checks: 0 },
     sea:   { shallow: '#5d6f86', deep: '#3f4c66', foam: '#9fb0c4', web: 0.2, depth: 13, checks: 0 },
     ramp:  { a: '#f8a51f', b: '#7a5340', glow: '#fff3a0' },
-    hazard:  { style: 'timber', colors: ['#f0402a', '#ffe9c4'], ball: 'tomato', stack: 'crates', wheel: 'timber', swing: ['basket', 8.6] },
+    hazard:  { style: 'timber', colors: ['#f0402a', '#ffe9c4'], ball: 'tomato', rush: 'tomato', stack: 'crates', wheel: 'timber', swing: ['basket', 8.6] },
     island:  { rim: ['#4b93cc', '#3f86c0'], base: '#8a6a50' }, portal: ['#123f24', '#43a04a', '#ffeeb4', '#ff6a3a'],
     ride: {                        // like the video: side tracks, ramps and things that roll off the shelves
       posts: 0.6,
@@ -600,13 +622,13 @@ const THEMES = [
         'turn boost turn ramp : ramp*3 boost*2 drop*2 cruise',
         'turn lean turn boost : lean*4 ramp*2 boost drop cruise',
         'turn rollers boost turn : rollers*4 ramp*2 lean boost drop',
-        'turn leap rollers turn : leap*4 rollers*2 lean ramp boost',
+        'turn rush turn leap : rush*4 leap*3 lean ramp boost',
         'waves turn swings turn : swings*4 waves*2 rollers*2 leap boost',
         'turn stacks turn ramp : stacks*4 rollers*2 swings leap lean boost',
         'turn wheels turn sidestep : wheels*4 sidestep*2 stacks rollers leap drop',
-        'turn slalom esses boost : slalom*2 beams*2 esses*2 sidestep swings rollers',
+        'turn slalom rush boost : slalom*2 rush*2 beams*2 esses*2 sidestep swings',
         'turn islands turn stacks : islands*4 stacks*2 rollers*2 wheels swings boost',
-        'boost turn rollers lean : rollers*2 stacks*2 swings*2 wheels*2 islands*2 lean*2 slalom leap sidestep beams ramp boost',
+        'boost turn rush lean : rush*2 rollers*2 stacks*2 swings*2 wheels*2 islands*2 lean*2 slalom leap sidestep beams ramp boost',
       ],
     },
     music: {                       // a lazy shuffle between the plants: thumb piano, marimba, finger snaps
@@ -635,21 +657,21 @@ const THEMES = [
     slide: { a: '#ff7a2f', b: '#ffa02e', rim: '#fff7ea', outer: '#f2632a', support: '#ffffff', checks: 0 },
     sea:   { shallow: '#37d3df', deep: '#0f8fd0', foam: '#e8ffff', web: 0.55, depth: 13, checks: 0 },
     ramp:  { a: '#f8a51f', b: '#7a5340', glow: '#fff3a0' },
-    hazard:  { style: 'inflatable', colors: ['#ff2448', '#ffffff'], post: 'dancer', ball: 'beachball', stack: 'cubes', wheel: 'tubes', swing: ['lantern', 8.6] },
+    hazard:  { style: 'inflatable', colors: ['#ff2448', '#ffffff'], post: 'dancer', ball: 'beachball', rush: 'football', stack: 'cubes', wheel: 'tubes', swing: ['lantern', 8.6] },
     ride: {                        // closed tubes, fountains and fast bends
       posts: 0.7, fan: true,
       tour: 'jets tube',
       levels: [
         'turn tube turn boost : tube*4 ramp*2 boost*2 rollers waves',
         'turn jets turn rollers : jets*4 rollers*2 tube boost ramp',
-        'boost turn rollers tube : rollers*4 tube*2 jets*2 waves boost',
+        'boost turn rush tube : rush*4 tube*2 rollers*2 jets waves boost',
         'turn bounce turn rollers : bounce*4 rollers*2 jets tube boost',
         'turn swings jets turn : swings*4 rollers*2 jets tube bounce boost',
         'turn wheels turn tube : wheels*4 tube*2 swings*2 bounce lean rollers',
-        'turn stacks turn tube : stacks*4 tube*2 swings rollers wheels boost',
+        'turn stacks turn rush : stacks*3 rush*3 tube*2 swings wheels boost',
         'esses slalom boost turn : slalom*2 esses*2 stacks jets tube wheels',
         'waves turn islands turn : islands*4 waves*2 stacks*2 jets rollers slalom',
-        'boost turn jets tube : tube*2 jets*2 rollers*2 stacks*2 swings*2 wheels*2 bounce*2 islands*2 esses slalom lean boost',
+        'boost turn jets rush : rush*2 tube*2 jets*2 rollers*2 stacks*2 swings*2 wheels*2 bounce*2 islands*2 esses slalom lean boost',
       ],
     },
     music: {                       // a steel band on the beach
@@ -690,21 +712,21 @@ const THEMES = [
     slide: { a: '#d92f8c', b: '#f0567e', rim: '#ffd9a8', outer: '#8a2a9a', support: '#b48ae0', checks: 0 },
     sea:   { shallow: '#5a5ad0', deep: '#2f2a8c', foam: '#ffc0b0', web: 0.3, depth: 13, checks: 0 },
     ramp:  { a: '#ffb02e', b: '#5a2a7a', glow: '#fff3a0' },
-    hazard:  { style: 'inflatable', colors: ['#ff8a2a', '#fff2e0'], post: 'totem', ball: 'barrel', stack: 'barrels', wheel: 'tubes', swing: ['lantern', 8.6] },
+    hazard:  { style: 'inflatable', colors: ['#ff8a2a', '#fff2e0'], post: 'totem', ball: 'barrel', rush: 'disco', stack: 'barrels', wheel: 'tubes', swing: ['lantern', 8.6] },
     ride: {                        // out over the water: island hopping, swell and swinging lanterns
       posts: 0.7,
       tour: 'waves islands',
       levels: [
         'waves turn rollers turn : waves*4 rollers*2 ramp*2 boost cruise',
         'turn swings turn waves : swings*4 waves*2 rollers*2 ramp boost',
-        'turn islands turn waves : islands*4 waves*2 swings rollers boost',
+        'turn rush turn islands : rush*3 islands*3 waves*2 swings boost',
         'turn ridge swings turn : ridge*4 swings*2 islands waves rollers boost',
         'turn jets turn islands : jets*4 islands*2 swings ridge rollers boost',
         'waves turn bounce turn : bounce*4 jets*2 islands swings ridge waves',
         'boost turn lean turn : lean*4 ridge*2 swings*2 bounce rollers waves',
-        'turn stacks rollers turn : stacks*3 rollers*3 lean jets islands boost',
+        'turn stacks rush turn : stacks*3 rush*3 lean jets islands boost',
         'turn tube slalom turn : tube*3 slalom*2 ridge rollers stacks swings jets',
-        'waves turn swings islands : islands*2 swings*2 stacks*2 rollers*2 bounce*2 ridge*2 jets lean tube slalom waves boost',
+        'waves turn rush islands : rush*2 islands*2 swings*2 stacks*2 rollers*2 bounce*2 ridge*2 jets lean tube slalom waves boost',
       ],
     },
     music: {                       // neon on the water: warm chords, a pulsing bass, a slow tune
@@ -743,7 +765,7 @@ const THEMES = [
     slide: { a: '#ff8fc0', b: '#fff6ee', rim: '#fffaf2', outer: '#f7a9d2', support: '#fff1f6', checks: 1 },
     sea:   { shallow: '#f2f4ff', deep: '#78cfe8', foam: '#ffffff', web: 0.4, depth: 13, checks: 1 },
     ramp:  { a: '#ffc93c', b: '#e0559c', glow: '#fffbd0' },
-    hazard:  { style: 'inflatable', colors: ['#ff2f62', '#ffffff'], post: 'toadstool', ball: 'eyeball', stack: 'blocks', wheel: 'petals', swing: ['lantern', 8.6] },
+    hazard:  { style: 'inflatable', colors: ['#ff2f62', '#ffffff'], post: 'toadstool', ball: 'eyeball', rush: 'die', stack: 'blocks', wheel: 'petals', swing: ['lantern', 8.6] },
     ride: {                        // nothing stays where it should: bouncers, slides that jump aside, turning flowers
       posts: 0.7,
       tour: 'bounce sidestep',
@@ -751,13 +773,13 @@ const THEMES = [
         'turn bounce turn boost : bounce*4 rollers*2 ramp*2 drop boost',
         'turn sidestep turn bounce : sidestep*4 bounce*2 rollers*2 ramp boost',
         'turn wheels turn sidestep : wheels*4 sidestep*2 bounce boost drop',
-        'ridge turn wheels turn : ridge*4 wheels*2 sidestep bounce rollers',
+        'ridge turn rush turn : ridge*3 rush*3 wheels*2 sidestep bounce',
         'turn tube turn rollers : tube*4 rollers*2 wheels ridge bounce boost',
         'turn swings turn bounce : swings*4 wheels*2 rollers*2 sidestep tube',
-        'turn stacks turn sidestep : stacks*4 sidestep*2 rollers swings wheels boost',
+        'turn stacks turn rush : stacks*3 rush*3 sidestep*2 swings wheels boost',
         'jets turn lean wheels : jets*3 lean*3 swings stacks rollers wheels ridge',
         'turn islands ridge turn : islands*4 stacks*2 ridge wheels lean bounce',
-        'bounce turn sidestep wheels : wheels*2 bounce*2 sidestep*2 stacks*2 swings*2 rollers*2 islands*2 ridge tube jets lean boost',
+        'bounce turn rush wheels : rush*2 wheels*2 bounce*2 sidestep*2 stacks*2 swings*2 rollers*2 islands*2 ridge tube jets lean boost',
       ],
     },
     music: {                       // a music box on an old tape, turning slowly
@@ -797,21 +819,21 @@ const THEMES = [
     slide: { a: '#f4f8fd', b: '#dfe9f6', rim: '#ffffff', outer: '#d5e2f0', support: '#ffffff', checks: 0 },
     sea:   { shallow: '#4fa9e0', deep: '#2a72b8', foam: '#e8f7ff', web: 0.3, depth: 13, checks: 0 },
     ramp:  { a: '#ffb52e', b: '#b5522a', glow: '#fff3a0' },
-    hazard:  { style: 'inflatable', colors: ['#ff2f45', '#ffffff'], post: 'scarecrow', ball: 'hayroll', stack: 'bales', wheel: 'sails', swing: ['basket', 8.6] },
+    hazard:  { style: 'inflatable', colors: ['#ff2f45', '#ffffff'], post: 'scarecrow', ball: 'hayroll', rush: 'hay', stack: 'bales', wheel: 'sails', swing: ['basket', 8.6] },
     ride: {                        // wide open: big drops and jumps, hay everywhere, windmills to slip through
       posts: 0.5,
       tour: 'drop ramp wheels',
       levels: [
         'drop turn ramp turn : drop*3 ramp*3 rollers*2 boost waves',
         'turn rollers turn ramp : rollers*4 ramp*2 drop*2 boost waves',
-        'waves turn rollers drop : waves*4 rollers*2 ramp drop boost',
+        'drop turn rush waves : rush*4 waves*3 drop*2 ramp boost',
         'turn wheels turn drop : wheels*4 waves*2 rollers*2 ramp drop',
         'ridge turn wheels turn : ridge*4 wheels*2 rollers waves drop',
         'turn sidestep swings turn : swings*3 sidestep*3 ridge rollers drop',
-        'turn stacks turn ramp : stacks*4 swings*2 wheels rollers sidestep drop',
+        'turn stacks turn rush : stacks*3 rush*3 swings*2 wheels sidestep drop',
         'turn islands turn wheels : islands*4 wheels*2 ridge stacks rollers',
         'turn slalom jets turn : slalom*2 jets*3 swings wheels lean islands',
-        'drop turn wheels ramp : wheels*2 rollers*2 stacks*2 swings*2 islands*2 slalom*2 ramp sidestep jets ridge waves drop lean',
+        'drop turn rush ramp : rush*2 wheels*2 rollers*2 stacks*2 swings*2 islands*2 slalom*2 ramp sidestep jets ridge waves drop lean',
       ],
     },
     music: {                       // a guitar, somebody whistling, and a lot of sky around them
@@ -851,7 +873,7 @@ const THEMES = [
     slide: { a: '#5cb8ac', b: '#74c9bb', rim: '#fff4d2', outer: '#3d8f86', support: '#8a7238', checks: 0 },
     sea:   { shallow: '#8a7a34', deep: '#4c4420', foam: '#d8c880', web: 0.2, depth: 13, checks: 0 },
     ramp:  { a: '#ff9a2e', b: '#6a3a1c', glow: '#fff3a0' },
-    hazard:  { style: 'timber', colors: ['#d8281e', '#fff3d0'], post: 'cooler', ball: 'barrel', stack: 'cabinets', wheel: 'blades', swing: ['lamp', 10.4] },
+    hazard:  { style: 'timber', colors: ['#d8281e', '#fff3d0'], post: 'cooler', ball: 'barrel', rush: 'entity', stack: 'cabinets', wheel: 'blades', swing: ['lamp', 10.4] },
     ride: {                        // find the open door, squeeze past the furniture, and do not mind the lights
       posts: 0.6, fan: true,
       tour: 'doors dark',
@@ -859,13 +881,13 @@ const THEMES = [
         'turn doors turn esses : doors*4 esses*2 boost*2 leap',
         'turn dark turn doors : dark*4 doors*2 boost leap',
         'turn sidestep turn doors : sidestep*4 doors*2 dark esses boost',
-        'turn tube esses doors : tube*4 esses*2 sidestep doors dark',
+        'turn tube rush doors : rush*3 tube*3 doors*2 esses dark',
         'turn swings turn doors : swings*4 doors*2 dark*2 tube sidestep',
         'turn stacks turn dark : stacks*4 doors*2 swings*2 sidestep dark tube',
         'turn wheels turn dark : wheels*4 dark*2 rollers*2 doors swings esses',
-        'turn leap turn rollers : leap*3 rollers*3 swings doors dark wheels',
+        'turn leap turn rush : leap*3 rush*3 swings doors dark wheels',
         'turn slalom islands turn : slalom*2 islands*3 stacks*2 doors wheels swings dark',
-        'turn doors dark swings : doors*3 dark*2 swings*2 stacks*2 wheels*2 rollers*2 islands*2 slalom sidestep tube esses leap boost',
+        'turn doors rush swings : doors*3 rush*2 dark*2 swings*2 stacks*2 wheels*2 rollers*2 islands*2 slalom sidestep tube esses leap boost',
       ],
     },
     music: {                       // no tune: long breaths, and somebody at a piano many rooms away. Tuned to the hum of the lamps
@@ -1297,9 +1319,9 @@ const fogUniforms = { uFog: { value: LIVE.fog.color }, uFogSun: { value: LIVE.fo
 /* One painted material for every solid thing: hero, obstacles, coins, props.
    Sunlight ends in a brushed edge, shade leans to the theme's shade colour, water light bounces up from
    below, and edges facing away from us catch the sun behind them. gloss = wet highlight, glow = own light. */
-function paintMat({ map = null, gloss = .25, glow = 0, side = THREE.FrontSide, color = null, scale = .12, fill = 1, ...rest } = {}) {
+function paintMat({ map = null, gloss = .25, glow = 0, side = THREE.FrontSide, color = null, scale = .12, fill = 1, near = false, ...rest } = {}) {      // near = dissolves right in front of the camera
   return new THREE.ShaderMaterial({
-    side, vertexColors: !color, ...rest, defines: { ...(map && { MAP: 1 }), ...(color && { FLAT_COLOR: 1 }) },
+    side, vertexColors: !color, ...rest, defines: { ...(map && { MAP: 1 }), ...(color && { FLAT_COLOR: 1 }), ...(near && { NEAR: 1 }) },
     uniforms: { ...fogUniforms, uMap: { value: map }, uColor: { value: color || new THREE.Color() }, uSun: U.sunW, uSunC: { value: LIVE.light.sun }, uSkyF: { value: LIVE.light.skyFill }, uGround: { value: LIVE.light.groundFill }, uBounce: { value: LIVE.light.bounce }, uPower: U.power, uGloss: { value: gloss }, uGlow: { value: glow }, uScale: { value: scale }, uFill: { value: fill } },
     vertexShader: `varying vec2 vUv; varying vec3 vN, vC, vW, vO, vON; varying float vD; uniform vec3 uColor;
       void main() {
@@ -1318,7 +1340,11 @@ function paintMat({ map = null, gloss = .25, glow = 0, side = THREE.FrontSide, c
       }`,
     fragmentShader: `varying vec2 vUv; varying vec3 vN, vC, vW, vO, vON; varying float vD;
       uniform sampler2D uMap; uniform vec3 uSun, uSunC, uSkyF, uGround, uBounce; uniform vec2 uPower; uniform float uGloss, uGlow, uScale, uFill; ${FOG_GLSL}
+      float bayer(vec2 a) { a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
       void main() {
+        #ifdef NEAR
+          if (bayer(gl_FragCoord.xy * .5) * .25 + bayer(gl_FragCoord.xy) > smoothstep(3., 9., vD)) discard;
+        #endif
         vec3 N = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = normalize(cameraPosition - vW), an = abs(vON);
         vec4 b = brush((an.y > max(an.x, an.z) ? vO.xz : an.x > an.z ? vO.zy : vO.xy) * uScale);
         vec3 base = vC;
@@ -1635,14 +1661,14 @@ function bigDoor(pink, cream) {
   parts.push([box, white, xf(0, T + .7, 0, 0, 0, 0, W * 2 + 2.8, 1.4, 1.6)], [box, cream, xf(0, T + 1.7, 0, 0, 0, 0, W * 2 + 4, .6, 2.2)], [box, lamp('#fff0bd', 1.5), xf(0, T - .06, 0, 0, 0, 0, W * 2, .14, .5)]);
   return parts;
 }
-const propMat = paintMat({ side: THREE.DoubleSide, scale: .05 });
-const dreamMat = paintMat({ side: THREE.DoubleSide, scale: .05, fill: 1.3, glow: .22, gloss: .12 });      // softer and lighter, like something remembered
-const bowMat = paintMat({ side: THREE.DoubleSide, scale: .05, fill: 1.5, glow: .42, gloss: .35 });         // bright plastic: the colours of a rainbow stay clear against the sun
+const propMat = paintMat({ side: THREE.DoubleSide, scale: .05 }), hoopMat = paintMat({ side: THREE.DoubleSide, scale: .05, near: true });
+const DREAM = { side: THREE.DoubleSide, scale: .05, fill: 1.3, glow: .22, gloss: .12 }, dreamMat = paintMat(DREAM), dreamHoopMat = paintMat({ ...DREAM, near: true });      // softer and lighter, like something remembered
+const bowMat = paintMat({ side: THREE.DoubleSide, scale: .05, fill: 1.5, glow: .42, gloss: .35, near: true });         // bright plastic: the colours of a rainbow stay clear against the sun
 const propPools = {};
 function buildPropPools(t, i) {
   const mat = t.dream ? dreamMat : propMat, shine = c => t.neon ? lamp(c, t.neon) : c;
   for (const p of t.props) propPools[p.kind] ||= new InstancePool(PROP_BUILDERS[p.kind](), mat, 52, world);
-  if (t.hoops) propPools['hoop' + i] = new InstancePool(mergeParts(ARCHES[t.arch || 'hoop'](t.hoops, shine)), t.arch === 'bow' ? bowMat : mat, 10, world);
+  if (t.hoops) propPools['hoop' + i] = new InstancePool(mergeParts(ARCHES[t.arch || 'hoop'](t.hoops, shine)), t.arch === 'bow' ? bowMat : t.dream ? dreamHoopMat : hoopMat, 10, world);
   if (t.gate) propPools['gate' + i] = new InstancePool(mergeParts(ARCHES[t.gate](t.hoops, shine)), mat, 2, world);
 }
 const supportMat = paintMat({ color: LIVE.slide.support, scale: .3 });
@@ -1842,7 +1868,7 @@ const planner = {
   coinLine(s, n, deg) { for (let i = 0; i < n; i++) this.coin(s + i * CONFIG.spawn.coinGap, deg); },
   coinArc(s, n, from, peak) { for (let i = 0; i < n; i++) this.coin(s + i * CONFIG.spawn.coinGap, from + (peak - from) * Math.sin(Math.PI * i / (n - 1))); },
   hazard(type, s, deg = 0, extra) {
-    const blocks = { pillar: d => Math.abs(d - deg) < 26, left: d => d < 16, right: d => d > -16, log: d => Math.abs(d) < 40, high: d => Math.abs(d) > 34, stack: d => Math.abs(d - deg) < 30, grin: d => Math.abs(d - deg) < 28 }[type] || (() => false);
+    const blocks = { pillar: d => Math.abs(d - deg) < 26, left: d => d < 16, right: d => d > -16, log: d => Math.abs(d) < 40, high: d => Math.abs(d) > 34, stack: d => Math.abs(d - deg) < 30, rush: d => Math.abs(d - deg) < 30, grin: d => Math.abs(d - deg) < 28 }[type] || (() => false);
     this.pending.push({ kind: 'hazard', type, s, deg, ...extra });
     this.recent.push({ s, blocks });
     if (this.recent.length > 12) this.recent.shift();
@@ -1853,7 +1879,7 @@ const planner = {
 
   CALM: { waves: 1.5, boost: 1.4, drop: 1.1, ramp: 1.1, leap: 1.1, islands: 1.3, sidestep: 1.1, bounce: 1.3, jets: 1.1, lean: 1.1 },      // seconds without obstacles after these, to find your feet
   first(s, m) { return Math.max(s + m, this.calm); },
-  NEEDS: { islands: 300, lean: 330, bounce: 280, sidestep: 160, leap: 160, tube: 200, waves: 180, jets: 190, ridge: 150 },      // pieces that need this much room before the exit
+  NEEDS: { islands: 300, lean: 330, rush: 190, bounce: 280, sidestep: 160, leap: 160, tube: 200, waves: 180, jets: 190, ridge: 150 },      // pieces that need this much room before the exit
   next() {
     if (this.over) return void this.add(60, 0, 0);         // behind the end only the world goes on
     const D = this.dist, d = difficultyAt(D), mix = ride().mix;
@@ -2098,6 +2124,22 @@ const planner = {
       if (d > .45 && rng.chance(.5)) this.hazard('ball', s + 7, 0, { rate: -rate, ...date, meet: -date.meet });
       this.coinLine(s - 6, 5, rng.range(-34, 34));
     });
+  },
+  /* Things that roll towards you down a wide lane, one after the other. They come where you are, later on often two side by side, so you have to get out of the way.
+     way = the side of the lane you are on: -1 = left, 0 = middle, 1 = right */
+  rush(D, d, v, gap) {
+    const n = rng.int(3, 3 + Math.round(d * 2)), R = CONFIG.rush, tail = 32, list = []; let way = rng.chance(.6) ? 0 : rng.sign(), at = 0;
+    for (let i = 0; i < n; i++) {
+      const over = way && rng.chance(d * .2), free = way ? over ? -way : 0 : rng.sign(), two = !over && rng.chance(lerp(.1, .45, d));      // over = right across the lane
+      if (i) at += gap * R.every * (over ? 1.45 : two ? 1.15 : 1);
+      list.push({ at, free, from: over ? [way, 0] : two ? [way, way ? -way : -free] : [way] }); way = free;
+    }
+    this.rows(n, 0, BEND.lane, (s, i) => {
+      const { free, from } = list[i], far = Math.min(R.far, at - list[i].at + 13 + tail - 3);
+      from.forEach((k, j) => this.hazard('rush', s + j * rng.range(2, 4), k * 52 + rng.range(-4, 4), { far }));
+      this.coinLine(s - 4, 4, free * 46);
+    }, i => list[i].at);
+    this.add(tail, 0, 0, { c: BEND.lane });                 // they wait here
   },
   /* things piled up across a wide lane, with one way through */
   stacks(D, d, v, gap) {
@@ -2423,7 +2465,8 @@ const chunks = {
    solid banks beside the slide: edge = metres from the centre, y = height,
    room = free space before the scenery. null = open water on both sides.
    sky = how you fly here when you jump over the edge: time = seconds in the
-   air, side = how far out past the banks, top = highest spot for the camera.
+   air, side = how far out past the banks, top = highest spot for the camera,
+   wide = how far past the edge of the slide the camera may go.
    Optional: show(on) when a level opens, update(s) every frame.
    ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -2767,7 +2810,7 @@ const greenhouse = (() => {
 
   return {
     init() { if (!kit) build(); },
-    sky: { time: 1.75, side: 1, top: 11.2 },
+    sky: { time: 1.75, side: .2, top: 11.2, wide: .7 },
     ground: (s, side) => ({ edge: trenchEdge(s, side), y: BANK, room: 1.3 }),
     decorate({ chunk, s0, items, place, isGate }) {
       const banks = chunk.banks ||= new Sweep(kit.banks, kit.bankMat), roof = chunk.roof ||= new Sweep(kit.roof, kit.roofMat);
@@ -3122,7 +3165,7 @@ const backrooms = (() => {
 
   return {
     init() { if (!kit) build(); },
-    sky: { time: 1.5, side: .8, top: 9.4 },
+    sky: { time: 1.5, side: .8, top: 9.4, wide: 1.2 },
     ground: (s, side) => ({ edge: trenchEdge(s, side), y: FLOOR, room: 5 }),
     decorate({ chunk, s0, items, place, isExit }) {
       const parts = chunk.rooms ||= [new Sweep(kit.floor, kit.floorMat), new Sweep(kit.roof, kit.roofMat), new Sweep(kit.pit, kit.pitMat)];
@@ -3258,6 +3301,64 @@ const BALLS = {                                            // radius 1, rolls ab
     return parts;
   },
 };
+/* Colours painted onto a shape, corner by corner, or with flat = one colour for every triangle. */
+function tinted(geo, paint, flat = false) {
+  const g = flat ? geo.toNonIndexed() : geo, p = g.attributes.position, n = flat ? 3 : 1, col = new Float32Array(p.count * 3), c = new THREE.Color(), at = [0, 0, 0];
+  for (let i = 0; i < p.count; i += n) {
+    at.fill(0); for (let k = i; k < i + n; k++) { at[0] += p.getX(k) / n; at[1] += p.getY(k) / n; at[2] += p.getZ(k) / n; }
+    c.set(paint(...at)); for (let k = i; k < i + n; k++) c.toArray(col, k * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (flat) g.computeVertexNormals();
+  return g;
+}
+/* What rolls towards you. Radius 1, rolls about x. size = its radius on the slide, half = it is a roll, this much wider to each side than a ball,
+   edge = it is a cube, half as wide as this many sizes, bits = the colours it bursts into,
+   face() = a part that does not roll along, hop = how high it hops while it runs. */
+const ROLLS = {
+  tomato: { size: 1.22, bits: ['#f5301a', '#ff5a3c', '#ffb347', '#4f9a34'], parts() {      // its green star comes over the top again and again
+    const [[g], ...green] = BALLS.tomato(), red = new THREE.Color('#ee2412'), gold = new THREE.Color('#ff9a2e'), pale = new THREE.Color('#ffd98a'), c = new THREE.Color();
+    const skin = (x, y, z) => { const a = Math.atan2(z, x); return c.copy(red).lerp(gold, .42 * smooth((y - .4) / .5) + .05 * Math.sin(a * 5 + .8) + .05).lerp(pale, .7 * smooth((.15 - Math.hypot(x, z)) / .1) * (y < 0)); };
+    return [[tinted(g, skin), null], ...green];
+  } },
+  football: { size: 1.22, bits: ['#ffffff', '#1b2033'], parts() {                        // 12 black patches and 20 white ones: whichever lies nearest wins
+    const g = (1 + Math.sqrt(5)) / 2, unit = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; }, black = [], white = [], S = [1, -1];
+    for (const i of S) { for (const j of S) { black.push(unit(0, i, j * g), unit(i, j * g, 0), unit(j * g, 0, i)); white.push(unit(0, i / g, j * g), unit(i / g, j * g, 0), unit(j * g, 0, i / g)); for (const k of S) white.push(unit(i, j, k)); } }
+    const skin = (x, y, z) => { let best = 0, next = 0, dark = false; for (const [list, far] of [[black, 2.327], [white, 2.267]]) for (const n of list) { const v = (x * n[0] + y * n[1] + z * n[2]) / far; if (v > best) { next = best; best = v; dark = list === black; } else if (v > next) next = v; } return dark ? '#1b2033' : best - next < .0065 ? '#8f9ab5' : '#ffffff'; };
+    return [[tinted(new THREE.IcosahedronGeometry(1, 12), skin), null]];
+  } },
+  disco: { size: 1.2, bits: ['#f4f5ff', '#ff5fb8', '#5fe4ff', '#ffd75f'], parts() {
+    const R = paintRandom(41), tile = {}, cols = ['#f4f5ff', '#c7ccf2', '#9aa0e0', '#ffffff', '#b58ad8', '#7d84cf'];
+    const look = (x, y, z) => { const k = Math.floor(Math.atan2(z, y) / TAU * 24) + ':' + Math.floor(Math.acos(clamp(x / Math.hypot(x, y, z), -1, 1)) / Math.PI * 14); return tile[k] ||= R() < .2 ? lamp(['#ff5fb8', '#5fe4ff', '#ffd75f'][Math.floor(R(3))], 1.45) : cols[Math.floor(R(6))]; };
+    return [[tinted(new THREE.SphereGeometry(1, 24, 14).rotateZ(Math.PI / 2), look, true), null], ...[1, -1].map(k => [new THREE.CylinderGeometry(.2, .26, .12, 12), '#ffc93a', xf(k * 1, 0, 0, 0, 0, Math.PI / 2)])];
+  } },
+  die: { size: 1.42, edge: .76, bits: ['#ff2f55', '#ff2f55', '#ffffff'], parts() {                  // tumbles from face to face
+    const parts = [[roundBox(1.52, 1.52, 1.52, .2, 6), '#ff2f55']], dot = new THREE.CylinderGeometry(1, 1, 1, 16).rotateX(Math.PI / 2), c = .42, spots = { 1: [[0, 0]], 2: [[-c, -c], [c, c]], 3: [[-c, -c], [0, 0], [c, c]], 4: [[-c, -c], [c, c], [-c, c], [c, -c]], 5: [[-c, -c], [c, c], [-c, c], [c, -c], [0, 0]], 6: [[-c, -c], [c, c], [-c, c], [c, -c], [-c, 0], [c, 0]] };
+    for (const [n, rx, ry] of [[1, 0, 0], [6, Math.PI, 0], [2, Math.PI / 2, 0], [5, -Math.PI / 2, 0], [3, 0, Math.PI / 2], [4, 0, -Math.PI / 2]]) for (const [x, y] of spots[n]) parts.push([dot, '#ffffff', new THREE.Matrix4().multiplyMatrices(xf(0, 0, 0, rx, ry), xf(x, y, .74, 0, 0, 0, n === 1 ? .26 : .17, n === 1 ? .26 : .17, .1))]);
+    return parts;
+  } },
+  hay: { size: 1.16, half: .28, bits: ['#f0c957', '#ffe694', '#c98f2c'], parts() {
+    const R = paintRandom(53), tone = {}, parts = [[tinted(new THREE.CylinderGeometry(1, 1, 2.3, 34, 1, true).rotateZ(Math.PI / 2), (x, y, z) => tone[Math.floor(Math.atan2(z, y) / TAU * 34)] ||= ['#f0c957', '#dba73a', '#e6b848', '#c98f2c'][Math.floor(R(4))], true), null]];
+    for (const k of [1, -1]) for (let i = 0; i < 6; i++) parts.push([new THREE.CylinderGeometry(1 - i * .165, 1 - i * .165, .05, 24), i % 2 ? '#f8e08c' : '#cf9a34', xf(k * (1.13 + i * .012), 0, 0, 0, 0, Math.PI / 2)]);
+    for (const x of [-.62, .62]) parts.push([new THREE.TorusGeometry(1.01, .055, 6, 30), '#ff3a2c', xf(x, 0, 0, 0, Math.PI / 2)]);
+    for (let i = 0; i < 70; i++) { const a = R(TAU), r = R(.99, 1.05); parts.push([CUBE, i % 3 ? '#ffe694' : '#b9842a', xf(R(-1.05, 1.05), Math.cos(a) * r, Math.sin(a) * r, a + R(-.25, .25), R(-.7, .7), 0, .04, .04, R(.3, .62))]); }
+    return parts;
+  } },
+  /* An entity of the Backrooms: a black ball of fur that comes running on six hands. The face is the grin from the dark. It does not roll along, it looks at you all the time. */
+  entity: { size: 1.2, hop: .1, bits: ['#1c1522', '#34283f', '#fff3c0'], parts() {
+    const R = paintRandom(67), parts = [[ORB, '#0e0a12', xf(0, 0, 0, 0, 0, 0, .74, .8, .8)]], hair = new THREE.ConeGeometry(.1, .5, 4, 1, true), bead = new THREE.SphereGeometry(1, 8, 6);
+    for (let i = 0; i < 170; i++) { const x = 1 - 2 * (i + .5) / 170, r = Math.sqrt(1 - x * x), a = i * 2.39996; V1.set(x * .86, r * Math.cos(a), r * Math.sin(a)); V2.copy(V1).add(V4.set(R(-.35, .35), R(-.35, .35), R(-.35, .35))).normalize(); parts.push([hair, ['#17111c', '#231a2b', '#31263b'][i % 3], new THREE.Matrix4().compose(V1.multiplyScalar(.78).clone(), new THREE.Quaternion().setFromUnitVectors(UP, V2), new V3(1, R(.75, 1.1), 1))]); }
+    const at = (a, r, x) => new V3(x, Math.cos(a) * r, Math.sin(a) * r), limb = (a, b, r, r2, c) => { const d = b.clone().sub(a), l = d.length(); return [new THREE.CylinderGeometry(r2, r, l, 7), c, new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(UP, d.divideScalar(l)), new V3(1, 1, 1))]; };
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU, k = i % 2 ? 1 : -1, elbow = at(a + .1, 1.06, k * .86), wrist = at(a + .5, 1.2, k * .74);
+      parts.push(limb(at(a - .1, .6, k * .5), elbow, .12, .085, '#231a2b'), [bead, '#231a2b', xf(elbow.x, elbow.y, elbow.z, 0, 0, 0, .095)], limb(elbow, wrist, .08, .06, '#2c2136'), [bead, '#2c2136', new THREE.Matrix4().compose(at(a + .58, 1.21, k * .72), new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), a + .6), new V3(.15, .06, .13))]);
+      for (let f = -1; f < 3; f++) { const x = k * .72 + (f - .5) * .085, tip = at(a + .84 - Math.abs(f - .5) * .04, 1.17, x + (f - .5) * .07); parts.push(limb(at(a + .62, 1.21, x), tip, .035, .028, '#2c2136'), limb(tip, at(a + .94 - Math.abs(f - .5) * .04, 1.1, x + (f - .5) * .085), .032, .004, '#f3e6bf')); }
+    }
+    return parts;
+  }, face() {
+    const R = paintRandom(71), hair = new THREE.ConeGeometry(.09, .44, 4, 1, true), put = xf(0, .04, .88, -.06, 0, 0, .96);
+    return [...grin().map(([g, c, m]) => [g, c, new THREE.Matrix4().multiplyMatrices(put, m)]), ...Array.from({ length: 34 }, (_, i) => { const a = i / 34 * TAU; return [hair, ['#17111c', '#231a2b', '#31263b'][i % 3], new THREE.Matrix4().compose(new V3(Math.cos(a) * .84, .04 + Math.sin(a) * .78, .6), new THREE.Quaternion().setFromUnitVectors(UP, new V3(Math.cos(a) + R(-.2, .2), Math.sin(a) + R(-.2, .2), R(.1, .7)).normalize()), new V3(1, R(.8, 1.15), 1))]; })];
+  } },
+};
 /* a row of warning stripes */
 const stripes = (cols, w, h, y, z, n = 7) => Array.from({ length: n }, (_, i) => [CUBE, cols[i % 2], xf(-w / 2 + (i + .5) * w / n, y, z, 0, 0, 0, w / n + .002, h, .06)]);
 const STACKS = {                                           // about 3 m wide, 2.3 m high, standing on y = 0
@@ -3370,7 +3471,7 @@ const HAZARDS = {
   log:    { r: .44, len: 2.8, bulges: 5, cap: 8, ends: () => [{ x: -1.35, y: .52 }, { x: 1.35, y: .52 }] },
   high:   { r: .34, len: 7.7, bulges: 13, cap: 8, ends: () => [{ x: -3.85, y: 2.75 }, { x: 3.85, y: 2.75 }] },
 };
-const NEEDS_OF = { slalom: ['pillar'], ridge: ['pillar'], lean: ['pillar'], jets: ['pillar'], dark: ['grin'], beams: ['left', 'right', 'log', 'high'], rollers: ['ball'], stacks: ['stack'], doors: ['door'], swings: ['swing'], wheels: ['wheel'], tube: ['wheel'] };
+const NEEDS_OF = { slalom: ['pillar'], ridge: ['pillar'], lean: ['pillar'], jets: ['pillar'], dark: ['grin'], beams: ['left', 'right', 'log', 'high'], rollers: ['ball'], rush: ['rush'], stacks: ['stack'], doors: ['door'], swings: ['swing'], wheels: ['wheel'], tube: ['wheel'] };
 const hazardKits = [];
 function buildHazards(i) {
   const { hazard: H, ride, world: place } = THEMES[i], kit = hazardKits[i] = {}, cols = H.colors, pool = (parts, n, mat = hazardMats.solid) => new InstancePool(mergeParts(parts), mat, n, world);
@@ -3385,6 +3486,7 @@ function buildHazards(i) {
     if (kind === 'pillar' && H.post) kit.post = pool(POSTS[H.post](cols), 26);
     if (kind === 'grin') kit.grin = pool(grin(), 8);
     if (kind === 'ball') kit.ball = pool(BALLS[H.ball](cols), 10);
+    if (kind === 'rush') { const { parts, face } = ROLLS[H.rush]; kit.rush = pool(parts(), 16); if (face) kit.face = pool(face(), 16); }
     if (kind === 'stack') kit.stack = pool(STACKS[H.stack](cols), 14);
     if (kind === 'wheel') kit.wheel = pool([...hubs(cols), ...[0, 1, 2].flatMap(k => ARMS[H.wheel](cols, k).map(([g, c, m]) => [g, c, new THREE.Matrix4().multiplyMatrices(xf(0, 0, 0, 0, 0, k * TAU / 3), m)])), ...Array.from({ length: 24 }, (_, k) => [new THREE.TorusGeometry(4.75, .2, 8, 3, TAU / 24), cols[k % 2], xf(0, 0, 0, 0, 0, k / 24 * TAU)])], 8);
     if (kind === 'swing') {
@@ -3414,6 +3516,19 @@ const SPAWN = {
     o.move = t => { const q = Math.sin(o.rate * t + o.phase) * (BRIM - 1.25), b = o.bars[0]; across(q, o.r * .97, o.f.c, p); b[0] = b[2] = p.x; b[1] = b[3] = p.y; o.spin = -q / o.r; };
     o.draw = () => pool.set(i, seat(o.f, p.x, p.y, o.spin).scale(V5.setScalar(o.r)));
   },
+  /* Rolls towards you. Where it is depends on how far away you are, so you meet at o.at, the spot the planner picked, however fast you go. It never rolls back. */
+  rush(o, put) {
+    const R = CONFIG.rush, { size, edge = 0, half = 0, hop = 0, face } = ROLLS[THEMES[themes.index].hazard.rush], kit = hazardKits[themes.index], i = put('rush'), look = face ? put('face') : -1, p = {}, far = Math.min(o.far, planner.exit - 8 - o.at), b = o.bars = [[0, 0, 0, 0]];
+    const when = s => Math.min(o.s, o.at + Math.min(far, (o.at - s) * R.speed)), high = size * (edge ? edge * 1.15 : 1); o.s = o.at + far; o.r = high * .94;
+    o.move = () => { const c = track.frame(o.s = when(player.s), o.f).c, a = b[0]; across(o.q - half, high, c, p); a[0] = p.x; a[1] = p.y; across(o.q + half, high, c, p); a[2] = p.x; a[3] = p.y; };
+    o.draw = dt => {
+      const s = when(player.rs), f = track.frame(s, F3), turn = (o.at + far - s) / size / (edge ? edge * 4 / Math.PI : 1), q = across(o.q, edge ? size * edge * (Math.abs(Math.cos(turn)) + Math.abs(Math.sin(turn))) : size, f.c, p), near = s - player.rs;
+      q.y += hop * Math.abs(Math.sin(turn * 3)) * size;
+      kit.rush.set(i, seat(f, q.x, q.y, q.a).multiply(M2.makeRotationX(turn)).scale(V5.setScalar(size)));
+      if (look >= 0) kit.face.set(look, seat(f, q.x, q.y, q.a + Math.sin(game.clock * 2.4 + o.at) * .13).scale(V5.setScalar(size)));
+      if (dt && near > 0 && near < 60 && s < o.at + far - 1 && Math.random() < dt * 34) fx.foam(f, across(o.q + rand(-.7, .7), .1, f.c, p), player.v * R.speed);
+    };
+  },
   swing(o, put) {
     const kit = hazardKits[themes.index], L = kit.rope, H = kit.high, i = put('swing'), amp = Math.asin(Math.min(.95, (BRIM - 1.1) / L));
     o.r = .82; o.bars = [[0, 0, 0, 0]]; if (kit.gantry) put('gantry', seat(o.f, 0, 0, 0));
@@ -3427,15 +3542,15 @@ const SPAWN = {
   },
   stack(o, put) {
     const p = across(o.q, 0, o.f.c); put('stack', seat(o.f, p.x, p.y, p.a).multiply(M2.makeRotationY(o.turn || 0)));
-    o.deep = .8; o.box = (q, h, hr) => Math.abs(q - o.q) < 1.5 + hr * .5 && h < 2.3;
+    o.deep = .8; o.box = (q, h, hr, more) => Math.abs(q - o.q) < 1.5 + hr * .5 + more && h < 2.3 + more; o.side = q => clamp(q, o.q - 1.4, o.q + 1.4);
   },
   door(o, put) {
     const kit = hazardKits[themes.index], at = seat(o.f, 0, 0, 0, M2); put('door', at); put('leaves', at, kit.leaves[o.open + 1]);
-    o.deep = .35; o.box = (q, h, hr) => h < WALL_H - .3 && Math.abs(q - o.open * DOOR_Q) > DOOR_W - hr * .1;      // the frame is forgiving, and stepRide() helps you through
+    o.deep = .35; o.box = (q, h, hr, more) => h < WALL_H - .3 && Math.abs(q - o.open * DOOR_Q) > DOOR_W - hr * .1 - more; o.side = q => o.open * DOOR_Q + Math.sign(q - o.open * DOOR_Q) * DOOR_W;      // the frame is forgiving, and stepRide() helps you through
   },
 };
 function spawnHazard(e, owned) {
-  const kit = hazardKits[themes.index], o = { ...e, q: toQ(e.deg), f: track.frame(e.s, makeFrame()), gone: false }, held = [];
+  const kit = hazardKits[themes.index], o = { ...e, at: e.s, q: toQ(e.deg), f: track.frame(e.s, makeFrame()), gone: false }, held = [];
   const put = (kind, m, pool = kit[kind]) => { const i = pool ? pool.alloc() : -1; if (i >= 0) { if (m) pool.set(i, m); held.push(() => pool.release(i)); } return i; };
   const h = HAZARDS[e.type];
   if (h) {
@@ -3462,14 +3577,18 @@ function meet(o, dt) {
   o.phase += clamp(off * 3, -.4, .4) * Math.abs(o.rate) * dt;
 }
 const drop = (list, o) => { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); };
-/* Does a rider with radius hr touch obstacle o? X, Y = where they are in its cross-section, ds = metres along. */
+/* Does a rider with radius hr touch obstacle o? X, Y = where they are in its cross-section, ds = metres along.
+   more = metres around it that count too: that finds who only just misses it. Then hitAt.x and y say where it is nearest. */
 const hitAt = {};
-function hits(o, X, Y, ds, hr) {
-  if (o.box) { toStrip(X, Y, o.f.c, hitAt); return Math.abs(ds) < o.deep + hr * .5 && o.box(hitAt.q, hitAt.h, hr); }
-  const R = o.r + hr;
+function hits(o, X, Y, ds, hr, more = 0) {
+  if (o.box) {
+    toStrip(X, Y, o.f.c, hitAt); if (Math.abs(ds) >= o.deep + hr * .5 || !o.box(hitAt.q, hitAt.h, hr, more)) return false;
+    if (more) across(o.side(hitAt.q), Math.min(hitAt.h, 2.2), o.f.c, hitAt); return true;
+  }
+  const R = o.r + hr + more;
   for (const [ax, ay, bx, by] of o.bars) {
     const ex = bx - ax, ey = by - ay, l = ex * ex + ey * ey, t = l ? clamp(((X - ax) * ex + (Y - ay) * ey) / l, 0, 1) : 0, dx = X - ax - ex * t, dy = Y - ay - ey * t;
-    if (dx * dx + dy * dy + ds * ds < R * R) return true;
+    if (dx * dx + dy * dy + ds * ds < R * R) { hitAt.x = X - dx; hitAt.y = Y - dy; return true; }
   }
   return false;
 }
@@ -3707,9 +3826,34 @@ function spawnItems(sEnd, owned) {
   planner.pending = rest;
 }
 
+/* Coins knocked out of an obstacle by a close call. They hop up, fly along and drop into the float: then they count. */
+const loose = {
+  list: [],
+  spill(at, n) {                                           // at = where they come out, in the world
+    const p = player, off = V1.copy(at).sub(p.pos), l = Math.max(.01, off.length());
+    for (let k = 0; k < n; k++) {
+      const i = coinPool.alloc(); if (i < 0) return;
+      this.list.push({ i, t: -.22 * k, from: off.clone(), hop: off.clone().multiplyScalar(rand(.3, .7) / l).addScaledVector(p.up, rand(1.5, 2)).addScaledVector(p.fwd, rand(1.2, 2.6)), turn: rand(0, TAU), at: new V3() });
+    }
+  },
+  update(time, dt) {
+    const p = player; let done = 0;
+    for (const c of this.list) {
+      c.t += dt / .52; if (c.t <= 0) continue; const t = Math.min(1, c.t), k = 1 - t;
+      c.at.copy(p.pos).addScaledVector(p.up, .5 * t).addScaledVector(c.from, k * k).addScaledVector(c.hop, 4 * t * k);
+      if (t === 1) { c.over = true; done++; coinPool.release(c.i); game.collect(c); continue; }
+      coinPool.set(c.i, M1.compose(c.at, Q1.setFromAxisAngle(UP, time * 9 + c.turn), coinSize.setScalar(smooth(t * 5) * (1 - .35 * smooth(t * 3 - 2)) * swell)));
+    }
+    if (done) this.list = this.list.filter(c => !c.over);
+  },
+  /* the ride is over: nothing is in the air any more. paid = they still count */
+  clear(paid) { for (const c of this.list.splice(0)) { coinPool.release(c.i); if (paid) game.collect(); } },
+};
+
 /* Per frame: coins spin and pop when collected, obstacles move, bouncers wobble, fountains rise and fall. */
-const coinSize = new V3();
+const coinSize = new V3(); let swell = 1;                   // swell: coins are bigger while they count more
 function animateItems(time, dt) {
+  swell = damp(swell, 1 + CONFIG.combo.grow * (game.worth - 1), 7, dt); loose.update(time, dt);
   for (const c of coins) {
     if (c.gone) continue;
     let lift = Math.sin(time * 3 + c.phase * 4) * .07, size = c.grow < 1 ? smooth(c.grow = Math.min(1, c.grow + dt * 5)) * (1.5 - .5 * c.grow) : 1, spin = time * 3.4 - c.phase * 2;
@@ -3720,8 +3864,8 @@ function animateItems(time, dt) {
       level(track.frame(player.rs + .8, c.f));           // fly along with the player
     }
     Q1.setFromRotationMatrix(M2.makeBasis(c.f.r, c.f.u, V1.copy(c.f.t).negate())).multiply(Q2.setFromAxisAngle(UP, spin));
-    V1.copy(c.f.p).addScaledVector(c.f.r, c.x).addScaledVector(c.f.u, c.y + lift);
-    coinPool.set(c.i, M1.compose(V1, Q1, coinSize.setScalar(size)));
+    V1.copy(c.f.p).addScaledVector(c.f.r, c.x).addScaledVector(c.f.u, c.y + lift); const lens = V1.distanceToSquared(camera.position); if (lens < 25) size *= smooth((Math.sqrt(lens) - 1.6) / 3.4);      // none flies into the camera and fills the screen
+    coinPool.set(c.i, M1.compose(V1, Q1, coinSize.setScalar(size * swell)));
   }
   for (const o of hazards) if (o.move && !o.gone) { if (o.turn) meet(o, dt); o.move(game.clock); o.draw(dt, player.rs > o.s + .6); }
   for (const o of islands) if (o.draw && (o.dip || o.dipV)) {      // a damped spring
@@ -4211,7 +4355,7 @@ const player = {
 
   reset() {
     Object.assign(this, { mode: 'idle', show: 0, s: START_S, v: 0, q: 0, u: 0, x: 0, y: CONFIG.player.ride, yw: 0, vy: 0, vx: 0, roll: 0, boost: 0, airTime: 0, lift: 0, liftRate: 0, dare: 0, safe: 0,
-      spin: 0, spinGoal: 0, spinV: 0, squash: 0, squashV: 0, lean: 0, pitch: 0, armUp: 0, tumble: 0, dead: 0, flip: 0, spin0: 0, flight: null, island: null, over: null, jumps: 0, rs: START_S, splashed: false, wobble: 0, pool: 0, stop: 0 });
+      spin: 0, spinGoal: 0, spinV: 0, squash: 0, squashV: 0, lean: 0, pitch: 0, armUp: 0, cheer: 0, tumble: 0, dead: 0, flip: 0, spin0: 0, flight: null, island: null, over: null, jumps: 0, rs: START_S, splashed: false, wobble: 0, pool: 0, stop: 0 });
     track.frame(this.s, this.g); this.savePrev(); this.mesh.root.quaternion.identity();
     this.mesh.face();
   },
@@ -4220,7 +4364,7 @@ const player = {
   /* Back on the slide after a crash or a fall, at the next good place. For a moment obstacles burst. */
   revive() {
     let s = Math.max(START_S, this.s) + 2; while (s < track.last - 60 && s < planner.exit - 4 && [0, 5, 10, 15, 20].some(d => track.inGap(s + d))) s += 2;
-    for (const o of hazards) if (!o.gone && o.s > s - 3 && o.s < s + 34) { o.gone = true; o.free(); }
+    for (const o of hazards) if (!o.gone && o.at > s - 3 && o.at < s + 34) { o.gone = true; o.free(); }
     const { x, y, roll } = this; Object.assign(this, { mode: 'ride', s, v: CONFIG.speed.launch + 5, q: 0, u: 0, x, y, roll, vx: 0, vy: 0, safe: 2.5, boost: 0, airTime: 0, lift: 0, liftRate: 0, dare: 0, spin: 0, spinGoal: 0, flip: 0, tumble: 0, dead: 0, flight: null, island: null, over: null, splashed: false });
     this.mesh.face(); track.frame(s, this.g); this.sit(0); this.savePrev(); rig.over = rig.float = 0; rig.blend = 1; fx.launch();
   },
@@ -4342,7 +4486,7 @@ const player = {
     for (let a = far - 60; a <= far + 60; a += 4) {
       let cost = 0; for (let q = a - 9; q < a + 15; q += 2) if (track.inGap(q) && !(levels.last && q > planner.exit)) cost = 1e9;
       for (const r of ramps) if (!r.flat && a > r.s - 9 && a < r.end + 1.5) cost = 1e9;
-      for (const h of hazards) if (h.s > a - 5 && h.s < a + 14) cost += 60;
+      for (const h of hazards) if (h.at > a - 5 && h.at < a + 14) cost += 60;
       offer(a, 0, null, cost);
     }
     for (const o of islands) { const float = o.r === CONFIG.jump.side.radius; offer(o.s - (o.bounce ? 0 : float ? 1.4 : CONFIG.jump.landBack), o.x, o, float ? o.x * side > 0 ? -15 : 1e9 : o.pool ? -15 : 15); }
@@ -4357,11 +4501,12 @@ const player = {
     const r = island?.bounce ? 1.6 : 2; target.fit(land - r, r * 2, 0, r, () => island?.bounce ? .34 : .06, 1, island ? x : null); skyCoins(this, side); input.rest(); fx.soar();
   },
   stepSoar(dt, fl) {
-    const E = CONFIG.edge, hw = fl.island ? fl.island.r * .6 : halfWidth(Math.min(fl.land, track.last - 2)), left = Math.max(.2, fl.T - this.airTime), p = clamp(this.airTime / fl.T, 0, 1);
-    const away = clamp(input.value * Math.sign(this.x - fl.x), 0, 1), goal = clamp(this.x, fl.x - hw * .5, fl.x + hw * .5);      // no steering = you come down on the slide. Steer away and you do not.
+    const E = CONFIG.edge, help = game.state === 'won' ? 30 : E.assist, hw = fl.island ? fl.island.r * .6 : halfWidth(Math.min(fl.land, track.last - 2)), left = Math.max(.2, fl.T - this.airTime), p = clamp(this.airTime / fl.T, 0, 1);
+    const away = clamp(input.value * Math.sign(this.x - fl.x), 0, 1), goal = clamp(this.x, fl.x - hw * .5, fl.x + hw * .5);      // only with edge.assist, and behind the finish line: no steering = you come down on the slide. Steer away and you do not.
     let a = input.value * input.push * CONFIG.air.steerAccel * 1.15 - this.f.k * this.v * this.v * E.drift;
-    a += clamp((goal - this.x - this.vx * left * .5) * 4 / (left * left), -E.assist, E.assist) * (1 - .88 * away) * smooth(p * 2.6);
-    const over = Math.abs(this.x) - trenchEdge(this.s, Math.sign(this.x)) - fl.room; if (over > 0) a -= Math.sign(this.x) * (over * 80 + Math.max(0, this.vx * Math.sign(this.x)) * 8);
+    a += clamp((goal - this.x - this.vx * left * .5) * 4 / (left * left), -help, help) * (1 - .88 * away) * smooth(p * 2.6);
+    const side = Math.sign(this.x), over = Math.abs(this.x) - trenchEdge(this.s, side) - fl.room, out = this.vx * side;      // the scenery beside the slide: it stops you, but it does not throw you back
+    if (over > 0) a -= side * (Math.max(0, out) * 25 + Math.max(0, over - .5) * 40);
     const flip = -TAU * fl.flips * smooth(p * 1.12); if (Math.floor(-flip / TAU + .4) > Math.floor(-this.flip / TAU + .4)) sound.flip();
     this.flip = flip; this.safe = E.safe;
     return a;
@@ -4381,10 +4526,10 @@ const player = {
     this.x -= g.drift - this.f.drift;                      // the slide may step aside below you
     let a = input.value * input.push * A.steerAccel;
     if (fl?.free) a = this.stepSoar(dt, fl);
-    else if (fl?.hop) { const over = Math.abs(this.x) - halfWidth(this.s) * .6; if (over > 0) a -= Math.sign(this.x) * over * 50; }
+    else if (fl?.hop) { const side = Math.sign(this.x), out = this.vx * side; if (out > 0 && Math.abs(this.x) > halfWidth(this.s) - .3) a -= side * out * 25; }      // a small hop over a wave does not carry you over the edge
     else if (fl) {
       const p = clamp(this.airTime / fl.T, 0, 1), off = this.x - fl.x, over = Math.abs(off) - fl.limit;
-      a -= off * A.assist * p + (over > 0 ? Math.sign(off) * over * 60 * p * p : 0);
+      a -= off * A.assist * p + (over > 0 ? Math.sign(off) * over * A.hold * p * p : 0);
       if (fl.flip) this.flip = -TAU * fl.turns * smooth(p * 1.04); else this.spin = this.spin0 + TAU * 2 * smooth(p * 1.04);
     } else this.flip -= 5 * dt;
     this.vx = (this.vx + a * dt) * Math.exp(-A.drag * dt);
@@ -4393,9 +4538,10 @@ const player = {
     this.y = this.yw - track.height(this.s);
     const floor = this.floorAt(this.s, this.x, g), sink = this.vy - g.slope * this.v;
     if (floor === null) {
-      const hw = halfWidth(this.s), miss = Math.abs(this.x) - hw;
-      if (!track.inGap(this.s) && miss < 1 && sink < 0 && this.y < under(Math.sign(this.x) * hw * .97, CONFIG.player.ride, g, P0).y) { this.x = Math.sign(this.x) * hw * .95; this.vx = -Math.sign(this.x) * 4; this.land(this.floorAt(this.s, this.x, g), -sink); }      // caught the edge with one arm
-      else if (this.y < -1.6) this.flyOff(0);
+      const hw = halfWidth(this.s), miss = Math.abs(this.x) - hw, bank = WORLDS[THEMES[themes.index].world].ground(this.s, Math.sign(this.x)), dry = bank && Math.abs(this.x) > bank.edge - .2;
+      if (!track.inGap(this.s) && miss < (fl?.free ? .55 : 1) && sink < 0 && this.y < under(Math.sign(this.x) * hw * .97, CONFIG.player.ride, g, P0).y) { this.x = Math.sign(this.x) * hw * .95; this.vx = -Math.sign(this.x) * 4; this.land(this.floorAt(this.s, this.x, g), -sink); }      // caught the edge with one arm. After a jump over the edge only if the ring touches it
+      else if (dry && fl?.free && sink < 0 && this.y < bank.y + .5 && this.airTime < fl.T * .75) { this.yw += bank.y + .5 - this.y; this.y = bank.y + .5; this.vy = g.slope * this.v + 3.5; fx.boing(this.pos); }      // the ground came up to meet you: off it bounces, and on
+      else if (this.y < -1.6 || dry && sink < 0 && this.y < bank.y + .5) this.flyOff(0);
     } else if (this.y <= floor && sink < 0) { if (this.y > floor - Math.max(CONFIG.jump.forgive, this.v * .06)) this.land(floor, -sink); else this.flyOff(0, -.35); }
   },
 
@@ -4425,13 +4571,16 @@ const player = {
       if (dx * dx + dy * dy < reach * reach) { c.pop = 0; game.collect(c); }
     }
     for (const o of hazards) {
-      const ds = o.s - this.s; if (o.gone || Math.abs(ds) > 1.7) continue;
-      o.move?.(game.clock);
-      const cb = Math.cos(o.f.b), sb = Math.sin(o.f.b), x = this.x * cb + this.y * sb, y = this.y * cb - this.x * sb, up = this.roll - o.f.b;
-      if (hits(o, x - Math.sin(up) * .2, y + Math.cos(up) * .2, ds, hr)) {
+      if (o.gone || Math.abs(o.s - this.s) > 2.5) continue;
+      o.move?.(game.clock); const ds = o.s - this.s;
+      const cb = Math.cos(o.f.b), sb = Math.sin(o.f.b), up = this.roll - o.f.b, x = this.x * cb + this.y * sb - Math.sin(up) * .2, y = this.y * cb - this.x * sb + Math.cos(up) * .2;
+      if (hits(o, x, y, ds, hr)) {
         if (this.safe > 0 || this.boost > 0 && o.type === 'stack') { o.gone = true; o.free(); fx.smash(o); game.trick('smash'); continue; }      // burst through
         this.crash(o.type === 'door'); return;
       }
+      if (o.past || this.safe > 0) continue;
+      if (hits(o, x, y, ds, hr, CONFIG.combo.near)) o.near = { x: hitAt.x, y: hitAt.y };      // that is close: it counts when you are past it
+      if (o.near && ds < -.6) { o.past = true; game.close(o); }
     }
   },
 
@@ -4460,7 +4609,7 @@ const player = {
   flyOff(side, push = .7, how = 'fly') {
     const f = level(track.frame(this.s, this.f));
     side ||= Math.sign(this.x) || 1; target.release();
-    this.mode = 'fly'; this.fs = this.s; this.dead = 0; this.tumble = 0; this.side = side; this.boost = 0;
+    this.mode = 'fly'; this.fs = this.s; this.hops = 0; this.dead = 0; this.tumble = 0; this.side = side; this.boost = 0;
     this.wp.copy(f.p).addScaledVector(f.r, this.x).addScaledVector(f.u, this.y); this.wpPrev.copy(this.wp);
     this.wv.copy(f.t).multiplyScalar(this.v * push).addScaledVector(f.r, this.vx * .6); this.wv.y = Math.max(this.vy, -12);
     this.flip = 0;
@@ -4484,7 +4633,8 @@ const player = {
         }
       }
       const sy = this.floorY = this.dry ? f.p.y + bank.y : seaHeight(this.wp.z);
-      if (this.wp.y < sy + .2) { this.splashed = true; this.tumbleGoal = Math.ceil(this.tumble / TAU) * TAU; this.wp.y = sy; this.dead = Math.max(this.dead, 1.1); this.mesh.face('dizzy'); if (this.dry) fx.thud(this.wp); else fx.seaSplash(this.wp); }
+      if (this.dry && this.wp.y < sy + .2 && this.wv.y < -5 && this.hops++ < 3) { this.wp.y = sy + .2; this.wv.multiplyScalar(.6); this.wv.y *= -.75; fx.boing(this.wp); }      // the ring bounces
+      else if (this.wp.y < sy + .2) { this.splashed = true; this.tumbleGoal = Math.ceil(this.tumble / TAU) * TAU; this.wp.y = sy; this.dead = Math.max(this.dead, 1.1); this.mesh.face('dizzy'); if (this.dry) fx.thud(this.wp); else fx.seaSplash(this.wp); }
     } else { this.wp.y = this.floorY + .25 + (this.dry ? 0 : Math.sin(this.dead * 3) * .12); this.tumble = damp(this.tumble, this.tumbleGoal, 5, dt); this.spin += 1.1 * dt; }
   },
 
@@ -4514,7 +4664,8 @@ const player = {
     this.lean = damp(this.lean, this.alive ? clamp(-(air ? this.vx : this.u) * .055 - input.value * .16, -.55, .55) : 0, 9, dt);
     const climb = riding ? Math.atan2(this.liftRate, Math.max(8, this.v)) * 1.1 : air && !this.soaring ? clamp((this.vy - this.f.slope * this.v) * .045, -.4, .42) : 0;
     this.pitch = damp(this.pitch, climb, 10, dt);
-    this.armUp = damp(this.armUp, air || this.mode === 'fly' || this.pool ? 1 : this.boost > 0 ? .75 : this.mode === 'idle' ? .5 + .5 * Math.sin(time * 3.2) : 0, 10, dt);
+    this.cheer = Math.max(0, this.cheer - dt);              // after a close call
+    this.armUp = damp(this.armUp, air || this.mode === 'fly' || this.pool || this.cheer > 0 ? 1 : this.boost > 0 ? .75 : this.mode === 'idle' ? .5 + .5 * Math.sin(time * 3.2) : 0, 10, dt);
     this.wobble = damp(this.wobble, this.mode === 'ride' && !track.tube(this.s) && Math.abs(this.q) > toQ(CONFIG.steer.edgeWarn) ? 1 : 0, 10, dt);
     const still = this.resting, bobA = air ? 0 : still ? .05 : .035, bob = Math.sin(time * (still ? 2.6 : 9)) * bobA;
     m.tilt.position.y = bob;
@@ -4548,7 +4699,7 @@ const rig = {
   pos: new V3(), look: new V3(), up: new V3(0, 1, 0),
   reset() { Object.assign(this, { x: 0, y: 0, air: 0, shake: 0, blend: 0, kick: 0, soar: 0, tube: 0, tx: 0, ty: 0, fov: CONFIG.camera.fov, over: 0, float: 0, home: 0 }); this.look.set(0, 0, 0); },
   update(dt, time) {
-    const C = CONFIG.camera, p = player, flying = p.mode === 'fly', k = 1 - Math.exp(-C.lag * dt), top = WORLDS[THEMES[themes.index].world].sky.top;
+    const C = CONFIG.camera, p = player, flying = p.mode === 'fly', k = 1 - Math.exp(-C.lag * dt), { top, wide = 99 } = WORLDS[THEMES[themes.index].world].sky;
     this.soar = damp(this.soar, p.soaring ? 1 : 0, p.soaring ? 6 : 3.5, dt); const S = this.soar;
     this.kick = damp(this.kick, p.boost > 0 ? 1 : 0, p.boost > 0 ? 9 : 2.5, dt);
     // Bends tip the camera along with the slide. A slide that leans over does not, and on a high jump it stays level.
@@ -4559,7 +4710,7 @@ const rig = {
 
     // chase pose, built in track space so the camera follows every bend and drop
     const at = p.rs - C.distance - this.kick * .7 + S * 1.3, back = calm(track.frame(at, F1)), ahead = calm(track.frame(p.rs + C.lookAhead, F3));
-    const near = clamp(this.x, -4, 4), far = this.x - near;                  // beside the slide the camera comes along all the way
+    const near = clamp(this.x, -4, 4), far = clamp((this.x - near) * lerp(1, .75, S), -wide, wide);      // beside the slide the camera comes along, on a jump not quite all the way, so you see where to steer back to
     V1.copy(back.p).addScaledVector(back.r, near * .92 + far).addScaledVector(back.u, Math.min(top, C.height + this.y * .75 * (1 - S) + this.air));
     V2.copy(ahead.p).addScaledVector(ahead.r, near * .78 + far * .88).addScaledVector(ahead.u, C.lookHeight + this.y * .8 * (1 - S) + this.air * lerp(1.25, .8, S));
     V4.copy(UP).lerp(back.u, C.roll).addScaledVector(back.r, -near * C.wallTilt * (1 - S * .6)).normalize();
@@ -4906,10 +5057,10 @@ const motes = (() => {
   return { update() { const k = LIVE.light.motes; m.visible = k > .02; uAmt.value = k; uScale.value = finish.height / (2 * Math.tan(camera.fov * DEG / 2)); } };
 })();
 
-const WHITE = new THREE.Color('#ffffff'), AQUA = new THREE.Color('#9ff2ff'), GOLD = new THREE.Color('#ffd52e'), PINK = new THREE.Color('#ff2f7e'), PURPLE = new THREE.Color('#8f5bff'), LEAF = new THREE.Color('#6fae3c'), SOIL = new THREE.Color('#6b4e37');
+const WHITE = new THREE.Color('#ffffff'), AQUA = new THREE.Color('#9ff2ff'), GOLD = new THREE.Color('#ffd52e'), PINK = new THREE.Color('#ff2f7e'), PURPLE = new THREE.Color('#8f5bff'), LEAF = new THREE.Color('#6fae3c'), DUST = new THREE.Color('#d9c27a'), SOIL = new THREE.Color('#6b4e37');
 const rand = (a, b) => a + Math.random() * (b - a);
 const fx = {
-  spray: 0, trail: TRAILS[0], cols: [], due: 0,
+  spray: 0, trail: TRAILS[0], cols: [], due: 0, glow: 0, bright: RAINBOW.map(c => new THREE.Color(c)),
   /* pick the trail: an id from TRAILS */
   wear(id) { const t = this.trail = wardrobeItem('trail', id); this.cols = t.colors.map(c => new THREE.Color(c).multiplyScalar(t.power || 1)); this.shape = SHAPES.indexOf(t.kind); ribbon.clear(); },
   /* one bit of the trail. Standing still (title, shop) it drifts away from you, so you can see what it looks like. */
@@ -4936,16 +5087,21 @@ const fx = {
     this.burst(small ? 14 : Math.round(46 * power), player.pos, small ? 0 : player.v * .75, 7 * power + 1, 9.5 * power, [WHITE, AQUA, WHITE], .38, .75);
   },
   coin(c) {
-    V2.copy(c.f.p).addScaledVector(c.f.r, c.x).addScaledVector(c.f.u, c.y);
+    if (c.at) V2.copy(c.at); else V2.copy(c.f.p).addScaledVector(c.f.r, c.x).addScaledVector(c.f.u, c.y);
     this.burst(7, V2, player.v * .9, 3.6, 4.2, [GOLD, WHITE], .17, .4, 9);
   },
   soar() { sound.soar(); rig.bump(.28); finish.burst(player.pos, 1.15); finish.ring(player.pos, .9); this.burst(44, player.pos, player.v * .6, 7, 10, [WHITE, AQUA, GOLD, PINK], .34, .8); player.squashV = -7; },
   jet() { rig.bump(.3); finish.burst(player.pos, .9); this.burst(50, player.pos, player.v * .5, 4, 15, [WHITE, AQUA], .42, .9); },
   bounce() { sound.bounce(); rig.bump(.22); finish.ring(player.pos, .9); this.burst(16, player.pos, player.v * .7, 5, 7, [GOLD, WHITE, PINK], .26, .6); player.squashV = 6; },
   smash(o) {                                               // an obstacle bursts
-    sound.smash(); rig.bump(.5); const cols = THEMES[themes.index].hazard.colors.map(c => new THREE.Color(c)), b = o.bars?.[0], p = across(o.q, 1.1, o.f.c, P0);
+    sound.smash(); rig.bump(.5); const H = THEMES[themes.index].hazard, cols = (o.type === 'rush' ? ROLLS[H.rush].bits : H.colors).map(c => new THREE.Color(c)), b = o.bars?.[0], p = across(o.q, 1.1, o.f.c, P0);
     V4.copy(o.f.p).addScaledVector(o.f.r, b ? (b[0] + b[2]) / 2 : p.x).addScaledVector(o.f.u, b ? (b[1] + b[3]) / 2 : p.y); finish.burst(V4, 1.3);
     this.burst(40, V4, player.v * .8, 8, 9, [...cols, WHITE, GOLD], .46, .9, 18);
+  },
+  /* past an obstacle by a hair: sparks where it was nearest, and coins fall out */
+  close(o) {
+    V4.copy(o.f.p).addScaledVector(o.f.r, o.near.x).addScaledVector(o.f.u, o.near.y); sound.close(game.row); player.cheer = .5; player.squashV = -5;
+    this.burst(14, V4, player.v * .9, 3.5, 4.5, [GOLD, WHITE, GOLD], .22, .45, 9); loose.spill(V4, CONFIG.combo.coins);
   },
   /* confetti for something new */
   party() {
@@ -4972,17 +5128,23 @@ const fx = {
   },
   crash() { rig.bump(CONFIG.camera.crashShake); finish.burst(V4.copy(player.pos).addScaledVector(UP, .6), 1.6); ui.flash('#ffffff', .75); this.burst(60, player.pos, 2, 9, 11, [PINK, WHITE, GOLD, PURPLE, AQUA], .34, 1.05, 18); },
   fall() { rig.bump(.5); this.burst(24, player.pos, player.v * .5, 5, 7, [WHITE, AQUA], .34, .7); },
+  /* water in front of something that rolls towards you */
+  foam(f, at, v) {
+    V1.copy(f.p).addScaledVector(f.r, at.x).addScaledVector(f.u, at.y).addScaledVector(f.t, -.5); V2.copy(f.t).multiplyScalar(-v * rand(.7, 1.3)).addScaledVector(f.u, rand(1.5, 4.5)).addScaledVector(f.r, rand(-2, 2));
+    particles.emit(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, Math.random() < .5 ? WHITE : AQUA, rand(.14, .34), rand(.3, .55), 13);
+  },
   seaSplash(p) {
     sound.splash(1.3); rig.bump(.35);
     for (let i = 0; i < 70; i++) { const a = Math.random() * TAU, r = rand(1, 7); particles.emit(p.x, p.y, p.z, Math.cos(a) * r, rand(5, 17), Math.sin(a) * r, i % 2 ? WHITE : AQUA, rand(.4, 1), rand(.7, 1.3), 20); }
   },
-  bonk(p, leafy) {
-    rig.bump(.35); sound.splash(.35);
-    for (let i = 0; i < 16; i++) particles.emit(p.x, p.y + .3, p.z, rand(-4, 4), rand(1, 6), rand(-4, 4), leafy ? LEAF : SOIL, rand(.16, .34), rand(.5, .9), 14);
+  bonk(p, leafy) { rig.bump(.35); sound.splash(.35); this.dirt(p, leafy); },
+  boing(p) { rig.bump(.2); sound.boing(); this.dirt(p, true); },      // the ring bounces on grass, boards or carpet
+  dirt(p, leafy) {
+    for (let i = 0; i < 16; i++) particles.emit(p.x, p.y + .3, p.z, rand(-4, 4), rand(1, 6), rand(-4, 4), THEMES[themes.index].hum ? DUST : leafy ? LEAF : SOIL, rand(.16, .34), rand(.5, .9), 14);
   },
   thud(p) {
     sound.crash(); rig.bump(.5);
-    for (let i = 0; i < 46; i++) { const a = Math.random() * TAU, r = rand(1, 6); particles.emit(p.x, p.y + .2, p.z, Math.cos(a) * r, rand(3, 10), Math.sin(a) * r, i % 3 ? LEAF : SOIL, rand(.18, .42), rand(.6, 1.1), 16); }
+    for (let i = 0; i < 46; i++) { const a = Math.random() * TAU, r = rand(1, 6); particles.emit(p.x, p.y + .2, p.z, Math.cos(a) * r, rand(3, 10), Math.sin(a) * r, THEMES[themes.index].hum ? DUST : i % 3 ? LEAF : SOIL, rand(.18, .42), rand(.6, 1.1), 16); }
   },
   /* the trail, and constant spray off the sides of the tube */
   update(dt) {
@@ -4991,6 +5153,13 @@ const fx = {
     if (p.pool && this.rain > 0) {                         // paper keeps falling on the winner
       this.rain -= dt; this.due2 = (this.due2 || 0) + dt * 60;
       while (this.due2 > 1) { this.due2--; const a = Math.random() * TAU, r = rand(.5, 6); particles.emit(p.pos.x + Math.cos(a) * r, p.pos.y + rand(5, 8), p.pos.z + Math.sin(a) * r, rand(-1.5, 1.5), rand(-1, 1), rand(-1.5, 1.5), this.confetti[Math.random() * 6 | 0], rand(.12, .24), rand(1.6, 2.6), 3.2, 2); }
+    }
+    if (game.worth > 1 && p.alive && !p.pool) {            // tricks in a row: stars fly off the float, more with every step. At the top they have all the colours of the rainbow
+      this.glow += dt * 10 * (game.worth - 1); const top = game.worth > CONFIG.combo.steps.length;
+      while (this.glow > 1) {
+        this.glow--; const a = Math.random() * TAU, v = p.v * rand(.35, .7); V1.copy(p.pos).addScaledVector(p.right, Math.cos(a) * .8).addScaledVector(p.up, rand(-.1, .5)).addScaledVector(p.fwd, Math.sin(a) * .8);
+        V2.copy(p.fwd).multiplyScalar(v).addScaledVector(p.right, Math.cos(a) * rand(.5, 2)).addScaledVector(p.up, rand(1, 3.4)); particles.emit(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, top ? this.bright[Math.random() * 7 | 0] : Math.random() < .7 ? GOLD : WHITE, rand(.18, .3) * (top ? 1.5 : 1), rand(.45, .8), 5, 5);
+      }
     }
     if (!p.riding || p.pool) return;
     this.spray += dt * (p.v * .9 + Math.abs(p.u) * 5 + (p.boost > 0 ? 30 : 0));
@@ -5122,9 +5291,13 @@ const sound = {
   crash() { this.hiss('lowpass', 3200, 120, .7, 1, .004, .55); this.tone('square', 170, 42, .2, .36); this.tone('sine', 95, 32, .45, .5); this.tone('triangle', 620, 140, .12, .55, .07); },
   soar() { this.hiss('bandpass', 500, 4200, .8, .55, .12, 1); this.tone('sine', 260, 1240, .2, .55); [659, 880, 1175, 1568].forEach((f, i) => this.tone('triangle', f, f, .1, .22, .08 + i * .07)); },
   flip() { this.hiss('bandpass', 900, 2600, 1.4, .2, .07, .26); },
+  boing() { this.tone('sine', 120, 310, .2, .22); },
   bounce() { this.tone('sine', 150, 620, .42, .3); this.tone('triangle', 300, 940, .14, .22, .02); },
   smash() { this.hiss('lowpass', 5200, 260, .6, .8, .003, .42); this.hiss('highpass', 3000, 1800, .5, .3, .003, .2); this.tone('square', 240, 60, .18, .2); },
-  trick(n = 1) { [0, 4, 7, 12, 16].slice(0, 2 + Math.min(3, n)).forEach((k, i) => this.tone('triangle', 523 * 2 ** (k / 12), 523 * 2 ** (k / 12), .16, .24, i * .055)); },
+  /* row = how many tricks in a row: every one sounds a little higher than the one before */
+  root(row) { return 523 * 2 ** ([0, 0, 2, 4, 5, 7, 9][Math.min(row, 6)] / 12); },
+  trick(n = 1, row = 1) { [0, 4, 7, 12, 16].slice(0, 2 + Math.min(3, n)).forEach((k, i) => { const f = this.root(row) * 2 ** (k / 12); this.tone('triangle', f, f, .16, .24, i * .055); }); },
+  close(row = 1) { const f = this.root(row); this.tone('sine', f * .6, f * 1.5, .16, .13); this.tone('triangle', f * 1.5, f * 1.5, .14, .22, .07); },
   fall() { this.tone('sine', 1050, 230, .2, 1.05); },
   door() { this.hiss('bandpass', 900, 3200, .5, .24, .3, 1.1); [392, 523, 659, 784].forEach((f, i) => this.tone('sine', f, f, .12, .9, i * .07)); },
   finish() { [523, 523, 659, 784, 1047].forEach((f, i) => { const t = [0, .12, .24, .38, .54][i], len = i === 4 ? .75 : .2; this.tone('triangle', f, f, .18, len, t); this.tone('sawtooth', f, f, .035, len, t); this.tone('triangle', f * 1.5, f * 1.5, .075, len, t); }); this.hiss('bandpass', 700, 2600, .6, .26, .3, 1.5); },      // trumpets, and a crowd
@@ -5252,9 +5425,11 @@ const GOALS = [
   { id: 'flip',   count: 'flip',    run: true,  steps: [1, 3, 5, 8, 12],            text: n => n > 1 ? `Land ${n} edge jumps in one run` : 'Jump over the edge and land' },
   { id: 'coins',  count: 'coin',    run: true,  steps: [40, 80, 120, 160, 200],     text: n => `Collect ${n} coins in one run` },
   { id: 'metres', count: 'metre',   run: true,  steps: [400, 700, 900, 1100],       text: n => `Ride ${n} m in one run` },
+  { id: 'close',  count: 'close',   run: false, steps: [1, 5, 15, 40, 100],         text: n => n > 1 ? `Squeeze past ${n} obstacles` : 'Squeeze past an obstacle' },
   { id: 'smash',  count: 'smash',   run: false, steps: [1, 4, 10, 25, 50],          text: n => n > 1 ? `Smash ${n} obstacles` : 'Smash an obstacle after a jump' },
   { id: 'levels', count: 'level',   run: false, steps: [1, 4, 10, 14, 20, 30, 40, 50, 60], text: n => n > 1 ? `Finish ${n} different levels` : 'Finish your first level', once: true },
   { id: 'best',   count: 'perfect', run: false, steps: [1, 5, 12, 25, 50],          text: n => n > 1 ? `Make ${n} perfect landings` : 'Make a perfect landing' },
+  { id: 'combo',  count: 'combo',   run: true,  steps: [2, 3, 4, 5],                text: n => `Get your coins to ×${n}` },
   { id: 'boost',  count: 'boost',   run: false, steps: [5, 20, 50, 100],            text: n => `Hit ${n} boost pads` },
   { id: 'finish', count: 'finish',  run: false, steps: [1, 3, 8, 15, 30],           text: n => n > 1 ? `Finish ${n} levels` : 'Finish a level' },
   { id: 'buy',    count: 'buy',     run: false, steps: [1, 2, 4, 8, 12],            text: n => n > 1 ? `Get ${n} things from the shop` : 'Get something from the shop' },
@@ -5273,7 +5448,7 @@ const STARS = [
    been on the first ride, through all places. stars: what you have of every level, by number. See also progress.isOpen(). */
 const profile = (() => {
   const fresh = { v: 2, coins: 0, owned: Object.fromEntries(Object.keys(WARDROBE).map(k => [k, [FREE[k]]])), look: { ...FREE }, stars: {}, goals: { now: [], step: {}, next: 0, fresh: 0, paid: 0 },      // fresh, paid = finished since you last looked
-     gift: { last: '', day: 0 }, music: true, effects: true, sense: 0, seen: {}, top: 1, at: 1, toured: false, stats: { runs: 0, coins: 0, metre: 0, flip: 0, perfect: 0, smash: 0, loop: 0, finish: 0, boost: 0, buy: 0 } };
+     gift: { last: '', day: 0 }, music: true, effects: true, sense: 0, seen: {}, top: 1, at: 1, toured: false, stats: { runs: 0, coins: 0, metre: 0, flip: 0, perfect: 0, smash: 0, loop: 0, finish: 0, boost: 0, buy: 0, close: 0 } };
   let old = {}; try { old = JSON.parse(store.read('blobsplash.profile')) || {}; } catch { /* unreadable: start afresh */ }
   const num = (v, or = 0) => Number.isFinite(v) && v >= 0 ? v : or, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, p = fresh;
   p.coins = Math.floor(num(old.coins)); p.seen = obj(old.seen);
@@ -5384,6 +5559,7 @@ const ui = {
     const e = document.createElement('div'); e.className = 'shout outlined ' + kind; e.textContent = text; if (bonus) { const b = document.createElement('b'); b.textContent = '+' + bonus; e.append(b); }
     const box = $('shouts'); while (box.children.length > 1) box.firstChild.remove(); box.append(e); e.onanimationend = e.onanimationcancel = () => e.remove();
   },
+  combo(n) { const e = $('combo'); e.classList.toggle('on', n > 1); if (n < 2) return; this.text('combo', '×' + n); e.dataset.n = n; this.pop(e); },      // "×3" next to the coins
   way(k) { k = Math.floor(clamp(k, 0, 1) * 400) / 400; if (this.last.way !== k) { this.last.way = k; $('way').style.setProperty('--k', k); $('way').classList.toggle('done', k === 1); } },      // the bar to the end, 0-1
   tip(text) { if (this.hint === text) return; this.hint = text; if (text) $('tip').textContent = text; $('tip').classList.toggle('on', !!text); },      // advice during the ride
   light(on) { $('light').classList.toggle('on', on); },     // the screen turns white and back
@@ -5641,6 +5817,7 @@ for (const n of ['pointerup', 'pointercancel']) $('turn').addEventListener(n, e 
 const game = {
   state: 'menu',            // menu → play → dying or won → over
   paused: false, coins: 0, time: 0, clock: 0, acc: 0, slow: 1, overAt: 0, next: 0,      // clock = physics time: obstacles move by it. next = the level that follows when you leave the score of a finish
+  row: 0, worth: 1, closeAt: -9,      // tricks in a row, what a coin counts by that, and when the last close call was
 
   /* Open level n. The screen goes white for a moment, like walking into a bright room. */
   async open(n) {
@@ -5684,11 +5861,11 @@ const game = {
   reset() {
     rng.seed(params.has('seed') ? +params.get('seed') : (Math.random() * 2 ** 32) >>> 0);
     this.clock = 0; target.release();
-    chunks.reset(); for (const list of [hazards, coins, pads, ramps, jets, islands]) list.length = 0;
-    planner.reset(); track.reset();
+    loose.clear(); chunks.reset(); for (const list of [hazards, coins, pads, ramps, jets, islands]) list.length = 0;
+    planner.reset(); track.reset(); player.s = player.rs = START_S;      // first this: things that move ask how far away the rider is
     chunks.update(START_S, true);
     player.reset(); rig.reset(); particles.clear(); ribbon.clear(); finish.clear();
-    Object.assign(this, { coins: 0, acc: 0, slow: 1, dist: 0, before: 0, way: 0, fresh: true, revived: false }); ui.tip('');      // before = metres in the places before this one, on the first ride
+    Object.assign(this, { coins: 0, acc: 0, slow: 1, dist: 0, before: 0, way: 0, fresh: true, revived: false, closeAt: -9 }); this.chain(0); ui.tip('');      // before = metres in the places before this one, on the first ride
     input.value = 0;
     ui.text('distVal', 0); ui.text('coinVal', 0);
   },
@@ -5707,19 +5884,29 @@ const game = {
     ui.show('start', false); ui.show('over', false); ui.show('hud', true); ui.text('wayNo', levels.now || ''); ui.way(0); ui.show('way', CONFIG.level.length > 0 || !levels.now);
     sound.whoosh(); if (!levels.now) ui.shout(THEMES[themes.index].name, 0, 'place');
   },
-  collect(c) { this.earn(1); progress.count('coin'); sound.coin(); fx.coin(c); },
+  collect(c) { this.earn(this.worth); progress.count('coin', this.worth); if (c) { sound.coin(); fx.coin(c); } },
   earn(n) { this.coins += n; ui.text('coinVal', this.coins); ui.pop('coins'); },
+  /* n tricks in a row now: that decides what a coin counts. */
+  chain(n) {
+    this.row = n; this.worth = 1 + CONFIG.combo.steps.filter(k => n >= k).length; ui.combo(this.worth);
+    const more = this.worth - Math.max(1, progress.run.combo || 0); if (more > 0) progress.count('combo', progress.run.combo ? more : this.worth);      // the best of this ride, for the goals
+  },
+  /* Past an obstacle by a hair: a blink of slow motion, and coins. Two obstacles side by side are one close call. */
+  close(o) {
+    const C = CONFIG.combo, ago = this.clock - this.closeAt; if (this.state !== 'play' || ago < .25) return;
+    if (ago > C.rest) this.slow = C.slow; this.closeAt = this.clock; this.chain(this.row + 1); progress.count('close'); fx.close(o);
+  },
   /* Something worth cheering for. n = how many flips. */
   trick(kind, n = 1) {
     if (this.state !== 'play' && this.state !== 'won') return;
     const name = ['', '', 'Double flip!', 'Triple flip!', 'Quadruple flip!'][Math.min(n, 4)] || 'Flip!';
     const [text, bonus] = kind === 'perfect' ? ['Perfect landing!', n + CONFIG.edge.coins / 2 | 0] : kind === 'flips' ? [name, n] : kind === 'loop' ? ['Loop the loop!', 3] : ['Smash!', 2];
-    ui.shout(text, bonus); this.earn(bonus); sound.trick(bonus / 2);
-    if (kind === 'perfect') progress.count('perfect'); if (kind === 'perfect' || kind === 'flips') { progress.count('flip'); profile.seen.flip = true; ui.tip(''); } else progress.count(kind); progress.count('coin', bonus);
+    this.chain(this.row + 1); const paid = bonus * this.worth; ui.shout(text, paid); this.earn(paid); sound.trick(bonus / 2, this.row);
+    if (kind === 'perfect') progress.count('perfect'); if (kind === 'perfect' || kind === 'flips') { progress.count('flip'); profile.seen.flip = true; profile.seen.back = (profile.seen.back || 0) + 1; ui.tip(''); } else progress.count(kind); progress.count('coin', paid);
   },
   die(how) {
     if (this.state !== 'play') return;
-    this.state = 'dying'; this.how = how; this.slow = .12; ui.tip('');
+    this.state = 'dying'; this.how = how; this.slow = .12; ui.tip(''); this.chain(0);
     if (how === 'crash') { sound.crash(); fx.crash(); } else { sound.fall(); fx.fall(); }
   },
   /* The end of the level. Behind a finish line the ride goes on into the pool, and then comes the score.
@@ -5737,8 +5924,8 @@ const game = {
   async through() {
     this.state = 'door'; this.ready = false; ui.tip(''); ui.light(true); sound.door();
     await new Promise(go => setTimeout(go, 170));
-    const { coins, dist } = this, { v } = player; levels.leg++; this.load(0);
-    Object.assign(this, { coins, dist, before: dist, fresh: false }); ui.text('distVal', Math.floor(dist)); ui.text('coinVal', coins);
+    loose.clear(true); const { coins, dist, row } = this, { v } = player; levels.leg++; this.load(0);
+    Object.assign(this, { coins, dist, before: dist, fresh: false }); this.chain(row); ui.text('distVal', Math.floor(dist)); ui.text('coinVal', coins);
     await finish.warm(); studio.view();
     this.state = 'play'; this.ready = true; player.launch(v); rig.blend = 1; fx.enter(); ui.light(false); ui.shout(THEMES[themes.index].name, 0, 'place');
     if (document.hidden) this.pause();
@@ -5748,7 +5935,7 @@ const game = {
     this.state = 'over'; progress.end(true); profile.toured = true; progress.save(); ui.show('hud', false); ui.show('way', false); ui.unlock();
   },
   finish() {
-    if (!levels.now) return this.unlock();
+    loose.clear(true); if (!levels.now) return this.unlock();
     this.state = 'over'; this.overAt = performance.now();
     const n = levels.now, d = Math.floor(this.dist), won = this.how === 'won', { chapter, last } = levels.at(n); this.found = this.coins; if (won) this.earn(last ? CONFIG.rewards.portal : CONFIG.rewards.finish);      // found = without the reward for the finish, for the stars
     const score = Math.floor(d * CONFIG.score.perMetre + this.coins * CONFIG.score.perCoin), record = score > best.of(n), fresh = progress.end(won), had = progress.stars(n);
@@ -5774,7 +5961,7 @@ const game = {
 
   step(dt) {
     this.clock += dt;
-    const goal = this.state === 'won' ? player.riding ? clamp(-player.q * .5 - player.u * .12, -1, 1) : 0 : input.target;      // over the line the ride steers itself
+    const p = player, goal = this.state !== 'won' ? input.target : p.riding ? clamp(-p.q * .5 - p.u * .12, -1, 1) : p.soaring ? clamp((p.flight.x - p.x - p.vx * .3) * .3, -1, 1) : 0;      // over the line the ride steers itself
     input.value = damp(input.value, goal, CONFIG.steer.smoothing, dt);
     player.step(dt);
   },
@@ -5783,18 +5970,19 @@ const game = {
     const raw = this.last ? Math.min((now - this.last) / 1000, .1) : 1 / 60;
     this.last = now;
     if (this.paused) return;
-    this.slow = Math.min(1, this.slow + raw * 1.5);                       // brief slow motion after a crash
-    const dt = raw * (this.state === 'play' ? 1 : this.slow), h = 1 / CONFIG.physicsHz;
+    this.slow = Math.min(1, this.slow + raw * 1.5);                       // brief slow motion after a crash and at a close call
+    const dt = raw * this.slow, h = 1 / CONFIG.physicsHz;
     this.time += dt; this.acc += dt;
     while (this.acc >= h) { this.step(h); this.acc -= h; }
 
     if (this.state === 'play') {
       const all = planner.exit - START_S, here = Math.min(player.dist, all), k = here / all; this.dist = this.before + here; ui.text('distVal', Math.floor(this.dist)); ui.way(this.way = Math.max(this.way, levels.now ? k : (levels.leg + k) / THEMES.length));
       if (this.dist - (progress.run.metre || 0) >= 10) progress.count('metre', Math.floor(this.dist) - (progress.run.metre || 0));
-      if (!profile.seen.flip) ui.tip(player.dist > 70 && player.dist < (levels.leg ? 200 : 400) && (!levels.leg || track.plain(player.s)) && player.riding && !track.tube(player.s + 40) && !track.inGap(player.s + 30) ? 'Push over the edge for a flip!' : '');
+      if (player.soaring && !(profile.seen.back > 1)) ui.tip('Steer back to the slide!');
+      else if (profile.seen.flip) ui.tip(''); else ui.tip(player.dist > 70 && player.dist < (levels.leg ? 200 : 400) && (!levels.leg || track.plain(player.s)) && player.riding && !track.tube(player.s + 40) && !track.inGap(player.s + 30) ? 'Push over the edge for a flip!' : '');
       if (player.s >= planner.exit) this.win();
     } else if (this.state === 'dying' && !levels.now) { if (player.dead > .7) { ui.flash('#ffffff', .9); this.carryOn(); } }      // the first ride goes on after a crash
-    else if (this.state === 'dying' && player.dead > 1.25 || this.state === 'won' && !levels.last && (player.pool > 1 || this.time - this.wonAt > 7)) this.finish();
+    else if (this.state === 'dying' && player.dead > 1.25 || this.state === 'won' && !levels.last && (player.pool > 1 || player.mode === 'fly' && player.dead > 1.6 || this.time - this.wonAt > 7)) this.finish();
 
     chunks.update(player.s, this.state === 'menu' || player.dist < 30);
     WORLDS[THEMES[themes.index].world].update?.(player.s);
@@ -5859,7 +6047,7 @@ if (DEBUG) {
   const el = document.createElement('div'); el.id = 'fps'; stage.appendChild(el);
   let n = 0, t0 = performance.now();
   debugTick = now => { n++; if (now - t0 > 500) { el.textContent = `${Math.round(n * 1000 / (now - t0))} fps  ${finish.calls} draws  ${Math.round(finish.tris / 1000)}k tris\n${player.v.toFixed(1)} m/s  across ${player.q.toFixed(1)}  ${player.mode}`; n = 0; t0 = now; } };
-  window.SLIDE = { built, CONFIG, THEMES, game, player, track, planner, themes, levels, studio, rig, input, chunks, hazards, coins, pads, ramps, jets, islands, target, finale, sound, renderer, scene, camera, view, hazardKits, coinPool, propPools, WORLDS, finish, U, store, best, profile, progress, shop, ui, studio, world, wardrobe, WARDROBE, makeRider, fx, particles, GOALS, STARS, toQ, BRIM, RAD, BEND, across, under, hits, smooth };
+  window.SLIDE = { built, CONFIG, THEMES, game, player, track, planner, themes, levels, studio, rig, input, chunks, hazards, coins, loose, pads, ramps, jets, islands, target, finale, sound, renderer, scene, camera, view, hazardKits, coinPool, propPools, WORLDS, finish, U, store, best, profile, progress, shop, ui, studio, world, wardrobe, WARDROBE, makeRider, fx, particles, GOALS, STARS, toQ, BRIM, RAD, BEND, across, under, hits, smooth };
 }
 
 chunks.init();
